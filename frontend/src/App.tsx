@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Archive, Bell, CheckCheck, ChevronDown, CircleHelp, FileText, LockKeyhole,
+  Archive, Bell, CheckCheck, ChevronDown, CircleHelp, FileText,
   MessageCircle, MoreHorizontal, Paperclip, PanelRight, Plus, Search, Send,
   Settings2, ShieldCheck, Smile, Sun, Moon, Users, X, Minus, Square,
 } from 'lucide-react'
@@ -155,7 +155,7 @@ function App() {
           <div className="global-search"><Search size={16} /><span>Pesquisar em tudo</span><kbd>Ctrl K</kbd></div>
         </div>
         <div className="topbar-tools">
-          <label className="font-picker" title="Tipo de letra"><span>Aa</span><select aria-label="Tipo de letra" value={fontFamily} onChange={(event) => setFontFamily(event.target.value)}><option>DM Sans</option><option>Manrope</option><option>Inter</option><option>Segoe UI</option><option>Aptos</option><option>Georgia</option><option>Consolas</option></select></label>
+          <label className="font-picker" title="Tipo de letra"><span>Aa</span><select aria-label="Tipo de letra" value={fontFamily} onChange={(event) => setFontFamily(event.target.value)}><option>DM Sans</option><option>Manrope</option><option>Inter</option><option>Space Grotesk</option><option>Segoe UI</option><option>Aptos</option><option>Georgia</option><option>Consolas</option></select></label>
           <button className="icon-button" aria-label="Alternar tema" onClick={() => setDark(!dark)}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
           <button className="icon-button notification-button" aria-label="Notificações"><Bell size={17} /><i /></button>
           <div className="profile-avatar">BS</div>
