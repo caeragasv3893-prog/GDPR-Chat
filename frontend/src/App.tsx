@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Archive, Bell, CheckCheck, ChevronDown, CircleHelp, FileText, LockKeyhole,
@@ -74,6 +74,10 @@ function App() {
   const [dark, setDark] = useState(true)
   const [activeNav, setActiveNav] = useState('Mensagens')
   const [maximized, setMaximized] = useState(false)
+  const [fontFamily, setFontFamily] = useState(() => localStorage.getItem('gdpr-chat-font') || 'DM Sans')
+  const chatScrollRef = useRef<HTMLDivElement>(null)
+  const stickToBottomRef = useRef(true)
+  const previousActiveIdRef = useRef(activeId)
 
   const activeConversation = conversations.find((item) => item.id === activeId) ?? conversations[0]
   const filteredConversations = useMemo(
@@ -88,6 +92,21 @@ function App() {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     window.electronAPI?.isMaximized().then(setMaximized).catch(() => undefined)
   }, [dark])
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--app-font', `\"${fontFamily}\"`)
+    localStorage.setItem('gdpr-chat-font', fontFamily)
+  }, [fontFamily])
+
+  useLayoutEffect(() => {
+    const element = chatScrollRef.current
+    if (!element) return
+    const conversationChanged = previousActiveIdRef.current !== activeId
+    if (conversationChanged || stickToBottomRef.current) {
+      element.scrollTop = element.scrollHeight
+    }
+    previousActiveIdRef.current = activeId
+  }, [activeId, activeConversation.messages.length])
 
   const sendMessage = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -136,7 +155,7 @@ function App() {
           <div className="global-search"><Search size={16} /><span>Pesquisar em tudo</span><kbd>Ctrl K</kbd></div>
         </div>
         <div className="topbar-tools">
-          <button className="icon-button" aria-label="Alternar tema" onClick={() => setDark(!dark)}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
+          <label className=\"font-picker\" title=\"Tipo de letra\"><span>Aa</span><select aria-label=\"Tipo de letra\" value={fontFamily} onChange={(event) => setFontFamily(event.target.value)}><option>DM Sans</option><option>Manrope</option><option>Inter</option><option>Segoe UI</option><option>Aptos</option><option>Georgia</option><option>Consolas</option></select></label>\n          <button className=\"icon-button\" aria-label=\"Alternar tema\" onClick={() => setDark(!dark)}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
           <button className="icon-button notification-button" aria-label="Notificações"><Bell size={17} /><i /></button>
           <div className="profile-avatar">BS</div>
         </div>
@@ -171,7 +190,7 @@ function App() {
           </div>
           <div className="conversation-list">
             {filteredConversations.map((conversation) => (
-              <button key={conversation.id} className={'conversation-item ' + (activeId === conversation.id ? 'active' : '')} onClick={() => setActiveId(conversation.id)}>
+              <button key={conversation.id} className={'conversation-item ' + (activeId === conversation.id ? 'active' : '')} onClick={() => { setActiveId(conversation.id); setConversations((current) => current.map((item) => item.id === conversation.id ? { ...item, unread: 0 } : item)) }}>
                 <div className={'conversation-avatar avatar-' + conversation.id}>
                   {conversation.initials}
                   {conversation.online && <i className="presence-dot" />}
@@ -199,7 +218,7 @@ function App() {
             </div>
           </div>
 
-          <div className="chat-scroll-area">
+          <div className=\"chat-scroll-area\" ref={chatScrollRef} onScroll={(event) => { const element = event.currentTarget; stickToBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 100 }}>
             <div className="chat-date-divider"><span>Hoje</span></div>
             <div className="message-list">
               <AnimatePresence initial={false}>
