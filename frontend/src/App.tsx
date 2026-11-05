@@ -7,6 +7,8 @@ import {
 } from 'lucide-react'
 import './App.css'
 import SettingsPage from './pages/SettingsPage'
+import PageTransition from './components/PageTransition'
+import EntranceAnimation from './components/EntranceAnimation'
 
 type Message = { id: number; author: string; initials: string; time: string; text: string; own?: boolean }
 type Conversation = {
@@ -134,6 +136,7 @@ function App() {
   }
 
   return (
+    <EntranceAnimation>
     <main className="app-shell">
       <header className="window-bar">
         <div className="window-brand">
@@ -179,10 +182,11 @@ function App() {
           </div>
         </aside>
 
+        <PageTransition pageKey={activeNav}>
         {activeNav === 'Definições' ? (
           <SettingsPage dark={dark} setDark={setDark} fontFamily={fontFamily} setFontFamily={setFontFamily} />
         ) : (
-          <>
+          <div className="chat-view">
         <section className="conversation-panel">
           <div className="conversation-heading">
             <div><div className="eyebrow">COMUNICAÇÃO</div><h1>{activeNav === 'Mensagens' ? 'Mensagens' : activeNav}</h1></div>
@@ -256,8 +260,9 @@ function App() {
           </div>
         </section>
 
-          </>
+          </div>
         )}
+        </PageTransition>
 
         <AnimatePresence>
           {activeNav === 'Mensagens' && privacyOpen && (
@@ -282,6 +287,7 @@ function App() {
         </AnimatePresence>
       </div>
     </main>
+    </EntranceAnimation>
   )
 }
 
