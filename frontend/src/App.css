@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 :root {
   font-family: 'DM Sans', 'Segoe UI', sans-serif;
@@ -268,4 +268,90 @@ button:active, .conversation-item:active { transform: scale(.97); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+
+/* Typography, shape and interaction polish */
+:root {
+  --app-font: "DM Sans";
+  --font-display: "Manrope", "Segoe UI", sans-serif;
+  --radius-xs: 5px;
+  --radius-sm: 7px;
+  --radius-md: 10px;
+  --radius-lg: 13px;
+  --radius-xl: 16px;
+  font-family: var(--app-font), "Segoe UI", sans-serif;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+body, button, input, textarea, select { font-family: var(--app-font), "Segoe UI", sans-serif; }
+.window-brand, .workspace-switcher, .conversation-heading h1, .chat-person h2, .privacy-heading h2 {
+  font-family: var(--font-display);
+}
+.message-content p { font-family: var(--app-font), "Segoe UI", sans-serif; }
+.font-picker {
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+}
+.font-picker span { font-family: "Manrope", sans-serif; font-size: 13px; font-weight: 700; }
+.font-picker select {
+  width: 91px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 11px;
+  cursor: pointer;
+}
+.font-picker option { background: var(--surface-1); color: var(--text-primary); }
+.global-search, .conversation-search, .new-chat-button, .icon-button,
+.rail-item, .conversation-item, .conversation-avatar, .message-avatar,
+.message-composer, .send-button, .rule-icon, .profile-avatar, .rail-user,
+.privacy-status-card, .privacy-note, .unread-count {
+  border-radius: var(--radius-md);
+}
+.brand-mark, .composer-tools button { border-radius: var(--radius-sm); }
+.message-composer { border-radius: var(--radius-lg); }
+.rail-item { border-radius: var(--radius-md); }
+.conversation-item { border-radius: var(--radius-md); }
+.conversation-avatar, .message-avatar { border-radius: var(--radius-md); }
+.chat-scroll-area { scroll-behavior: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.conversation-list { overscroll-behavior: contain; scrollbar-gutter: stable; }
+.chat-empty-state {
+  min-height: 230px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: var(--text-muted);
+  text-align: center;
+}
+.chat-empty-state svg { color: var(--text-secondary); }
+.chat-empty-state strong { color: var(--text-primary); font-size: 14px; font-weight: 600; }
+.chat-empty-state span { font-size: 12px; }
+.empty-search { line-height: 1.6; }
+@media (max-width: 1100px) {
+  .topbar-heading, .topbar-tools { width: 190px; }
+  .font-picker { padding-inline: 7px; }
+  .font-picker select { width: 78px; }
+}
+@media (max-width: 900px) {
+  html, body, #root { min-width: 760px; min-height: 540px; }
+  .conversation-panel { width: 260px; min-width: 245px; }
+  .privacy-panel { display: none; }
+  .topbar-heading, .topbar-tools { width: 150px; }
+  .font-picker span { display: none; }
+  .font-picker select { width: 75px; }
+  .global-search { max-width: 260px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .message-row, .conversation-item, button { transition-duration: .01ms !important; }
 }
