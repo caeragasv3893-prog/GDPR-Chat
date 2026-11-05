@@ -155,7 +155,8 @@ function App() {
           <div className="global-search"><Search size={16} /><span>Pesquisar em tudo</span><kbd>Ctrl K</kbd></div>
         </div>
         <div className="topbar-tools">
-          <label className=\"font-picker\" title=\"Tipo de letra\"><span>Aa</span><select aria-label=\"Tipo de letra\" value={fontFamily} onChange={(event) => setFontFamily(event.target.value)}><option>DM Sans</option><option>Manrope</option><option>Inter</option><option>Segoe UI</option><option>Aptos</option><option>Georgia</option><option>Consolas</option></select></label>\n          <button className=\"icon-button\" aria-label=\"Alternar tema\" onClick={() => setDark(!dark)}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
+          <label className="font-picker" title="Tipo de letra"><span>Aa</span><select aria-label="Tipo de letra" value={fontFamily} onChange={(event) => setFontFamily(event.target.value)}><option>DM Sans</option><option>Manrope</option><option>Inter</option><option>Segoe UI</option><option>Aptos</option><option>Georgia</option><option>Consolas</option></select></label>
+          <button className="icon-button" aria-label="Alternar tema" onClick={() => setDark(!dark)}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
           <button className="icon-button notification-button" aria-label="Notificações"><Bell size={17} /><i /></button>
           <div className="profile-avatar">BS</div>
         </div>
@@ -218,10 +219,10 @@ function App() {
             </div>
           </div>
 
-          <div className=\"chat-scroll-area\" ref={chatScrollRef} onScroll={(event) => { const element = event.currentTarget; stickToBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 100 }}>
+          <div className="chat-scroll-area" ref={chatScrollRef} onScroll={(event) => { const element = event.currentTarget; stickToBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 100 }}>
             <div className="chat-date-divider"><span>Hoje</span></div>
             <div className="message-list">
-              <AnimatePresence initial={false}>
+              {activeConversation.messages.length === 0 ? <div className="chat-empty-state"><MessageCircle size={24} /><strong>Esta conversa ainda está vazia</strong><span>Envia a primeira mensagem para começar.</span></div> : <AnimatePresence initial={false}>
                 {activeConversation.messages.map((message) => (
                   <motion.article key={message.id} className={'message-row ' + (message.own ? 'own-message' : '')} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
                     <div className={'message-avatar avatar-' + (message.initials === 'EU' ? 'self' : message.initials === 'MC' ? '2' : '3')}>{message.initials}</div>
@@ -232,7 +233,7 @@ function App() {
                     {message.own && <CheckCheck className="message-read" size={14} />}
                   </motion.article>
                 ))}
-              </AnimatePresence>
+              </AnimatePresence>}
             </div>
           </div>
 
