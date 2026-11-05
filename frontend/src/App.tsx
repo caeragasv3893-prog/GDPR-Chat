@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import {
   Archive, Bell, CheckCheck, ChevronDown, CircleHelp, FileText, LockKeyhole,
   MessageCircle, MoreHorizontal, Paperclip, PanelRight, Plus, Search, Send,
-  Settings2, ShieldAlert, ShieldCheck, Smile, Sun, Moon, Users, X, Minus, Square,
+  Settings2, ShieldCheck, Smile, Sun, Moon, Users, X, Minus, Square,
 } from 'lucide-react'
 import './App.css'
 
@@ -119,7 +119,6 @@ function App() {
         <div className="window-brand">
           <div className="brand-mark"><ShieldCheck size={15} strokeWidth={2.2} /></div>
           <span>GDPR<span className="brand-divider">/</span>Chat</span>
-          <span className="window-context">Workspace</span>
         </div>
         <div className="window-drag" />
         <div className="window-actions">
@@ -131,7 +130,6 @@ function App() {
 
       <div className="workspace-topbar">
         <div className="topbar-heading">
-          <div className="eyebrow">ESPAÇO DE TRABALHO</div>
           <button className="workspace-switcher">GDPR Project <ChevronDown size={14} /></button>
         </div>
         <div className="topbar-center">
@@ -171,7 +169,6 @@ function App() {
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Procurar conversa" />
             <kbd>/</kbd>
           </div>
-          <div className="conversation-section-label"><span>RECENTES</span><button aria-label="Mais opções"><MoreHorizontal size={17} /></button></div>
           <div className="conversation-list">
             {filteredConversations.map((conversation) => (
               <button key={conversation.id} className={'conversation-item ' + (activeId === conversation.id ? 'active' : '')} onClick={() => setActiveId(conversation.id)}>
@@ -188,17 +185,13 @@ function App() {
             ))}
             {filteredConversations.length === 0 && <div className="empty-search">Nenhuma conversa encontrada.</div>}
           </div>
-          <div className="conversation-footer">
-            <div className="secure-indicator"><LockKeyhole size={14} /><span>Ligação protegida</span></div>
-            <span className="connection-state"><i /> Local</span>
-          </div>
         </section>
 
         <section className="chat-workspace">
           <div className="chat-header">
             <div className="chat-person">
               <div className={'conversation-avatar avatar-' + activeConversation.id}>{activeConversation.initials}</div>
-              <div><h2>{activeConversation.name}</h2><p>{activeConversation.detail}</p></div>
+              <div><h2>{activeConversation.name}</h2></div>
             </div>
             <div className="chat-header-actions">
               <button className={'icon-button ' + (privacyOpen ? 'pressed' : '')} onClick={() => setPrivacyOpen(!privacyOpen)} aria-label="Alternar painel de privacidade"><PanelRight size={18} /></button>
@@ -207,12 +200,7 @@ function App() {
           </div>
 
           <div className="chat-scroll-area">
-            <div className="conversation-intro">
-              <div className="intro-avatar">{activeConversation.initials}</div>
-              <h3>{activeConversation.name}</h3>
-              <p>{activeConversation.detail} · Esta é a conversa contigo.</p>
-              <div className="intro-rule"><span>HOJE</span></div>
-            </div>
+            <div className="chat-date-divider"><span>Hoje</span></div>
             <div className="message-list">
               <AnimatePresence initial={false}>
                 {activeConversation.messages.map((message) => (
@@ -241,7 +229,6 @@ function App() {
                 <button className="send-button" type="submit" disabled={!draft.trim()} aria-label="Enviar mensagem"><Send size={16} /></button>
               </div>
             </form>
-            <div className="composer-footnote"><LockKeyhole size={12} /> As mensagens são analisadas de acordo com as regras de privacidade configuradas.</div>
           </div>
         </section>
 
@@ -250,25 +237,17 @@ function App() {
             <motion.aside className="privacy-panel" initial={{ width: 0, opacity: 0 }} animate={{ width: 286, opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={{ duration: 0.22, ease: 'easeInOut' }}>
               <div className="privacy-inner">
                 <div className="privacy-heading">
-                  <div><div className="eyebrow">CENTRO DE CONTROLO</div><h2>Privacidade</h2></div>
+                  <div><h2>Privacidade</h2></div>
                   <button className="icon-button" onClick={() => setPrivacyOpen(false)} aria-label="Fechar painel"><X size={16} /></button>
                 </div>
-                <div className="privacy-status-card">
-                  <div className="privacy-status-icon"><ShieldCheck size={20} /></div>
-                  <div><strong>Proteção ativa</strong><span>Monitorização local de demonstração</span></div><i />
-                </div>
                 <div className="privacy-block">
-                  <div className="privacy-block-title"><span>ESTA CONVERSA</span><button><MoreHorizontal size={16} /></button></div>
                   <div className="privacy-stat"><span>Mensagens</span><strong>{activeConversation.messages.length}</strong></div>
                   <div className="privacy-stat"><span>Participantes</span><strong>{activeConversation.group ? '4' : '2'}</strong></div>
-                  <div className="privacy-stat"><span>Encriptação</span><strong className="status-neutral">Por configurar</strong></div>
                 </div>
                 <div className="privacy-block">
-                  <div className="privacy-block-title"><span>REGRAS DE PROTEÇÃO</span></div>
-                  <div className="rule-row"><div className="rule-icon"><span className="at-sign">@</span></div><div><strong>Dados pessoais</strong><span>Deteção de padrões</span></div><span className="rule-state">Preparado</span></div>
-                  <div className="rule-row"><div className="rule-icon"><FileText size={15} /></div><div><strong>Registo de eventos</strong><span>Histórico de alertas</span></div><span className="rule-state">Preparado</span></div>
+                  <div className="rule-row"><div className="rule-icon"><span className="at-sign">@</span></div><div><strong>Dados pessoais</strong><span>Deteção de padrões</span></div></div>
+                  <div className="rule-row"><div className="rule-icon"><FileText size={15} /></div><div><strong>Registo de eventos</strong><span>Histórico de alertas</span></div></div>
                 </div>
-                <div className="privacy-note"><LockKeyhole size={15} /><p>Este painel é uma pré-visualização da experiência. A deteção real será ligada ao servidor Python.</p></div>
                 <button className="privacy-settings-button"><Settings2 size={15} /> Configurar privacidade <ChevronDown size={13} /></button>
               </div>
             </motion.aside>
