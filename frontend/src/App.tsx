@@ -94,7 +94,7 @@ function App() {
   }, [dark])
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--app-font', `\"${fontFamily}\"`)
+    document.documentElement.style.setProperty('--app-font', `"${fontFamily}"`)
     localStorage.setItem('gdpr-chat-font', fontFamily)
   }, [fontFamily])
 
