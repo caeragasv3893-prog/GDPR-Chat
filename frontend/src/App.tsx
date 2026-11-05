@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Archive, Bell, CheckCheck, ChevronDown, CircleHelp, FileText, LockKeyhole,
+  Archive, Bell, CheckCheck, ChevronDown, CircleHelp, FileText,
   MessageCircle, MoreHorizontal, Paperclip, PanelRight, Plus, Search, Send,
   Settings2, ShieldCheck, Smile, Sun, Moon, Users, X, Minus, Square,
 } from 'lucide-react'
 import './App.css'
+import SettingsPage from './pages/SettingsPage'
 
 type Message = { id: number; author: string; initials: string; time: string; text: string; own?: boolean }
 type Conversation = {
@@ -74,6 +75,10 @@ function App() {
   const [dark, setDark] = useState(true)
   const [activeNav, setActiveNav] = useState('Mensagens')
   const [maximized, setMaximized] = useState(false)
+  const [fontFamily, setFontFamily] = useState(() => localStorage.getItem('gdpr-chat-font') || 'DM Sans')
+  const chatScrollRef = useRef<HTMLDivElement>(null)
+  const stickToBottomRef = useRef(true)
+  const previousActiveIdRef = useRef(activeId)
 
   const activeConversation = conversations.find((item) => item.id === activeId) ?? conversations[0]
   const filteredConversations = useMemo(
@@ -88,6 +93,21 @@ function App() {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     window.electronAPI?.isMaximized().then(setMaximized).catch(() => undefined)
   }, [dark])
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--app-font', `"${fontFamily}"`)
+    localStorage.setItem('gdpr-chat-font', fontFamily)
+  }, [fontFamily])
+
+  useLayoutEffect(() => {
+    const element = chatScrollRef.current
+    if (!element) return
+    const conversationChanged = previousActiveIdRef.current !== activeId
+    if (conversationChanged || stickToBottomRef.current) {
+      element.scrollTop = element.scrollHeight
+    }
+    previousActiveIdRef.current = activeId
+  }, [activeId, activeConversation.messages.length])
 
   const sendMessage = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -159,6 +179,10 @@ function App() {
           </div>
         </aside>
 
+        {activeNav === 'Definições' ? (
+          <SettingsPage dark={dark} setDark={setDark} fontFamily={fontFamily} setFontFamily={setFontFamily} />
+        ) : (
+          <>
         <section className="conversation-panel">
           <div className="conversation-heading">
             <div><div className="eyebrow">COMUNICAÇÃO</div><h1>{activeNav === 'Mensagens' ? 'Mensagens' : activeNav}</h1></div>
@@ -171,7 +195,7 @@ function App() {
           </div>
           <div className="conversation-list">
             {filteredConversations.map((conversation) => (
-              <button key={conversation.id} className={'conversation-item ' + (activeId === conversation.id ? 'active' : '')} onClick={() => setActiveId(conversation.id)}>
+              <button key={conversation.id} className={'conversation-item ' + (activeId === conversation.id ? 'active' : '')} onClick={() => { setActiveId(conversation.id); setConversations((current) => current.map((item) => item.id === conversation.id ? { ...item, unread: 0 } : item)) }}>
                 <div className={'conversation-avatar avatar-' + conversation.id}>
                   {conversation.initials}
                   {conversation.online && <i className="presence-dot" />}
@@ -199,10 +223,10 @@ function App() {
             </div>
           </div>
 
-          <div className="chat-scroll-area">
+          <div className="chat-scroll-area" ref={chatScrollRef} onScroll={(event) => { const element = event.currentTarget; stickToBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 100 }}>
             <div className="chat-date-divider"><span>Hoje</span></div>
             <div className="message-list">
-              <AnimatePresence initial={false}>
+              {activeConversation.messages.length === 0 ? <div className="chat-empty-state"><MessageCircle size={24} /><strong>Esta conversa ainda está vazia</strong><span>Envia a primeira mensagem para começar.</span></div> : <AnimatePresence initial={false}>
                 {activeConversation.messages.map((message) => (
                   <motion.article key={message.id} className={'message-row ' + (message.own ? 'own-message' : '')} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
                     <div className={'message-avatar avatar-' + (message.initials === 'EU' ? 'self' : message.initials === 'MC' ? '2' : '3')}>{message.initials}</div>
@@ -213,7 +237,7 @@ function App() {
                     {message.own && <CheckCheck className="message-read" size={14} />}
                   </motion.article>
                 ))}
-              </AnimatePresence>
+              </AnimatePresence>}
             </div>
           </div>
 
@@ -232,8 +256,11 @@ function App() {
           </div>
         </section>
 
+          </>
+        )}
+
         <AnimatePresence>
-          {privacyOpen && (
+          {activeNav === 'Mensagens' && privacyOpen && (
             <motion.aside className="privacy-panel" initial={{ width: 0, opacity: 0 }} animate={{ width: 286, opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={{ duration: 0.22, ease: 'easeInOut' }}>
               <div className="privacy-inner">
                 <div className="privacy-heading">
