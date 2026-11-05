@@ -6,6 +6,7 @@ import {
   Settings2, ShieldCheck, Smile, Sun, Moon, Users, X, Minus, Square,
 } from 'lucide-react'
 import './App.css'
+import SettingsPage from './pages/SettingsPage'
 
 type Message = { id: number; author: string; initials: string; time: string; text: string; own?: boolean }
 type Conversation = {
@@ -155,7 +156,6 @@ function App() {
           <div className="global-search"><Search size={16} /><span>Pesquisar em tudo</span><kbd>Ctrl K</kbd></div>
         </div>
         <div className="topbar-tools">
-          <label className="font-picker" title="Tipo de letra"><span>Aa</span><select aria-label="Tipo de letra" value={fontFamily} onChange={(event) => setFontFamily(event.target.value)}><option>DM Sans</option><option>Manrope</option><option>Inter</option><option>Space Grotesk</option><option>Segoe UI</option><option>Aptos</option><option>Georgia</option><option>Consolas</option></select></label>
           <button className="icon-button" aria-label="Alternar tema" onClick={() => setDark(!dark)}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
           <button className="icon-button notification-button" aria-label="Notificações"><Bell size={17} /><i /></button>
           <div className="profile-avatar">BS</div>
@@ -179,6 +179,10 @@ function App() {
           </div>
         </aside>
 
+        {activeNav === 'Definições' ? (
+          <SettingsPage dark={dark} setDark={setDark} fontFamily={fontFamily} setFontFamily={setFontFamily} />
+        ) : (
+          <>
         <section className="conversation-panel">
           <div className="conversation-heading">
             <div><div className="eyebrow">COMUNICAÇÃO</div><h1>{activeNav === 'Mensagens' ? 'Mensagens' : activeNav}</h1></div>
@@ -252,8 +256,11 @@ function App() {
           </div>
         </section>
 
+          </>
+        )}
+
         <AnimatePresence>
-          {privacyOpen && (
+          {activeNav === 'Mensagens' && privacyOpen && (
             <motion.aside className="privacy-panel" initial={{ width: 0, opacity: 0 }} animate={{ width: 286, opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={{ duration: 0.22, ease: 'easeInOut' }}>
               <div className="privacy-inner">
                 <div className="privacy-heading">
