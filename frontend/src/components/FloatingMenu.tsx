@@ -54,16 +54,15 @@ export default function FloatingMenu({ trigger, children, align = 'left', classN
         {open && (
           <motion.div
             className="floating-menu-popover"
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -7, scaleX: .94, scaleY: .88, borderRadius: 23, filter: 'blur(3px)' }}
-            animate={{ opacity: 1, y: 0, scaleX: 1, scaleY: 1, borderRadius: 16, filter: 'blur(0px)' }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, scaleX: .97, scaleY: .96, borderRadius: 21, filter: 'blur(2px)' }}
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -5, scale: .98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -3, scale: .985 }}
             transition={reduceMotion ? { duration: .12 } : {
               type: 'spring',
               stiffness: 470,
               damping: 32,
               mass: .72,
               opacity: { duration: .13 },
-              filter: { duration: .16 },
             }}
             style={{ transformOrigin: align === 'right' ? 'top right' : 'top left' }}
             onClick={closeAfterAction}
