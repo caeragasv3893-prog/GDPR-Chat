@@ -249,7 +249,7 @@ function App() {
                   </div>
                   <div className="conversation-list">
                     {filteredConversations.map((conversation) => (
-                      <button key={conversation.id} className={'conversation-item ' + (activeId === conversation.id ? 'active' : '')} onClick={() => { setActiveId(conversation.id); setConversations((current) => current.map((item) => item.id === conversation.id ? { ...item, unread: 0 } : item)) }}>
+                      <button key={conversation.id} className={'conversation-item ' + (activeId === conversation.id ? 'active' : '')} onClick={() => { setActiveId(conversation.id); setReplyTo(null); setEmojiPickerOpen(false); setReactionPickerFor(null); setConversations((current) => current.map((item) => item.id === conversation.id ? { ...item, unread: 0 } : item)) }}>
                         <div className={'conversation-avatar avatar-' + conversation.id}>
                           {conversation.initials}
                           {conversation.online && <i className="presence-dot" />}
@@ -293,9 +293,9 @@ function App() {
                             <div className={'message-avatar avatar-' + (message.initials === 'EU' ? 'self' : message.initials === 'MC' ? '2' : '3')}>{message.initials}</div>
                             <div className="message-content">
                               <div className="message-meta"><strong>{message.author}</strong><time>{message.time}</time></div>
-                              {message.replyTo && <button type="button" className="message-reply-preview" onClick={() => setReplyTo(message)}><Reply size={12} /><span><strong>{message.replyTo.author}</strong>{message.replyTo.text}</span></button>}
+                              {message.replyTo && <div className="message-reply-preview"><Reply size={12} /><span><strong>{message.replyTo.author}</strong>{message.replyTo.text}</span></div>}
                               <p>{message.text}</p>
-                              {message.reactions && message.reactions.length > 0 && <div className="message-reactions">{message.reactions.map((emoji) => <button type="button" key={emoji} onClick={() => insertEmoji(emoji)}>{emoji}<span>1</span></button>)}</div>}
+                              {message.reactions && message.reactions.length > 0 && <div className="message-reactions">{message.reactions.map((emoji) => <button type="button" key={emoji} onClick={() => setReactionPickerFor(message.id)}>{emoji}<span>1</span></button>)}</div>}
                             </div>
                             <div className="message-actions">
                               <button type="button" aria-label="Responder à mensagem" title="Responder" onClick={() => { setReplyTo(message); setEmojiPickerOpen(false) }}><Reply size={14} /></button>
