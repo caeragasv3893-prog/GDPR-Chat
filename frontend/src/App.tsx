@@ -4,11 +4,13 @@ import {
   Archive, Bell, CheckCheck, ChevronDown, CircleHelp, FileText,
   MessageCircle, MoreHorizontal, Paperclip, PanelRight, Plus, Search, Send,
   Settings2, ShieldCheck, Smile, Sun, Moon, Users, X, Minus, Square,
+  SlidersHorizontal, UserRound, LogOut, Pin, Info,
 } from 'lucide-react'
 import './App.css'
 import SettingsPage from './pages/SettingsPage'
 import PageTransition from './components/PageTransition'
 import EntranceAnimation from './components/EntranceAnimation'
+import FloatingMenu from './components/FloatingMenu'
 
 type Message = { id: number; author: string; initials: string; time: string; text: string; own?: boolean }
 type Conversation = {
@@ -73,7 +75,7 @@ function App() {
   const [activeId, setActiveId] = useState(1)
   const [search, setSearch] = useState('')
   const [draft, setDraft] = useState('')
-  const [privacyOpen, setPrivacyOpen] = useState(true)
+  const [privacyOpen, setPrivacyOpen] = useState(false)
   const [dark, setDark] = useState(true)
   const [activeNav, setActiveNav] = useState('Mensagens')
   const [maximized, setMaximized] = useState(false)
@@ -97,7 +99,7 @@ function App() {
   }, [dark])
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--app-font', `"${fontFamily}"`)
+    document.documentElement.style.setProperty('--app-font', '"' + fontFamily + '"')
     localStorage.setItem('gdpr-chat-font', fontFamily)
   }, [fontFamily])
 
@@ -105,9 +107,7 @@ function App() {
     const element = chatScrollRef.current
     if (!element) return
     const conversationChanged = previousActiveIdRef.current !== activeId
-    if (conversationChanged || stickToBottomRef.current) {
-      element.scrollTop = element.scrollHeight
-    }
+    if (conversationChanged || stickToBottomRef.current) element.scrollTop = element.scrollHeight
     previousActiveIdRef.current = activeId
   }, [activeId, activeConversation.messages.length])
 
@@ -137,156 +137,187 @@ function App() {
 
   return (
     <EntranceAnimation>
-    <main className="app-shell">
-      <header className="window-bar">
-        <div className="window-brand">
-          <div className="brand-mark"><ShieldCheck size={15} strokeWidth={2.2} /></div>
-          <span>GDPR<span className="brand-divider">/</span>Chat</span>
-        </div>
-        <div className="window-drag" />
-        <div className="window-actions">
-          <button aria-label="Minimizar" onClick={() => window.electronAPI?.minimize()}><Minus size={14} /></button>
-          <button aria-label="Maximizar" onClick={() => { window.electronAPI?.toggleMaximize(); setMaximized(!maximized) }}><Square size={11} /></button>
-          <button className="window-close" aria-label="Fechar" onClick={() => window.electronAPI?.close()}><X size={15} /></button>
-        </div>
-      </header>
+      <main className="app-shell">
+        <header className="window-bar">
+          <div className="window-brand">
+            <div className="brand-mark"><ShieldCheck size={15} strokeWidth={2.2} /></div>
+            <span>GDPR<span className="brand-divider">/</span>Chat</span>
+          </div>
+          <div className="window-drag" />
+          <div className="window-actions">
+            <button aria-label="Minimizar" onClick={() => window.electronAPI?.minimize()}><Minus size={14} /></button>
+            <button aria-label="Maximizar" onClick={() => { window.electronAPI?.toggleMaximize(); setMaximized(!maximized) }}><Square size={11} /></button>
+            <button className="window-close" aria-label="Fechar" onClick={() => window.electronAPI?.close()}><X size={15} /></button>
+          </div>
+        </header>
 
-      <div className="workspace-topbar">
-        <div className="topbar-heading">
-          <button className="workspace-switcher">GDPR Project <ChevronDown size={14} /></button>
+        <div className="workspace-topbar">
+          <div className="topbar-heading">
+            <FloatingMenu className="workspace-menu" trigger={<><span className="workspace-mark"><ShieldCheck size={16} /></span><span>GDPR Project</span><ChevronDown size={14} /></>}>
+              <div className="menu-caption">ESPAÇO DE TRABALHO</div>
+              <button className="floating-menu-item selected"><span className="menu-item-icon"><ShieldCheck size={16} /></span><span><strong>GDPR Project</strong><small>Espaço atual</small></span><CheckCheck size={15} /></button>
+              <button className="floating-menu-item"><span className="menu-item-icon"><Plus size={16} /></span><span><strong>Criar espaço</strong><small>Começar um novo projeto</small></span></button>
+              <div className="floating-menu-separator" />
+              <button className="floating-menu-item"><span className="menu-item-icon"><SlidersHorizontal size={16} /></span><span><strong>Gerir espaço</strong><small>Preferências e membros</small></span></button>
+            </FloatingMenu>
+          </div>
+          <div className="topbar-center">
+            <FloatingMenu className="search-menu" align="left" trigger={<div className="global-search"><Search size={16} /><span>Pesquisar em tudo</span><kbd>Ctrl K</kbd></div>}>
+              <div className="floating-search-field"><Search size={17} /><input placeholder="Pesquisar mensagens, pessoas..." autoFocus /></div>
+              <div className="menu-caption">ATALHOS</div>
+              <button className="floating-menu-item"><span className="menu-item-icon"><MessageCircle size={16} /></span><span><strong>Mensagens</strong><small>Procurar em conversas</small></span><kbd>⌘ 1</kbd></button>
+              <button className="floating-menu-item"><span className="menu-item-icon"><Users size={16} /></span><span><strong>Contactos</strong><small>Encontrar pessoas</small></span><kbd>⌘ 2</kbd></button>
+            </FloatingMenu>
+          </div>
+          <div className="topbar-tools">
+            <button className="icon-button" aria-label="Alternar tema" onClick={() => setDark(!dark)}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
+            <FloatingMenu align="right" className="notification-menu" trigger={<span className="notification-trigger"><Bell size={17} /><i /></span>}>
+              <div className="floating-menu-heading"><strong>Notificações</strong><span>Agora</span></div>
+              <div className="notification-empty"><Bell size={19} /><strong>Estás em dia</strong><span>Não tens notificações novas.</span></div>
+            </FloatingMenu>
+            <FloatingMenu align="right" className="profile-menu" trigger={<span className="profile-avatar">BS</span>}>
+              <div className="profile-menu-card"><div className="profile-avatar large">BS</div><div><strong>Bruno</strong><span>Conta pessoal</span></div></div>
+              <div className="floating-menu-separator" />
+              <button className="floating-menu-item" onClick={() => setActiveNav('Definições')}><span className="menu-item-icon"><Settings2 size={16} /></span><span><strong>Definições</strong><small>Preferências da aplicação</small></span></button>
+              <button className="floating-menu-item"><span className="menu-item-icon"><UserRound size={16} /></span><span><strong>O meu perfil</strong><small>Dados e identidade</small></span></button>
+              <div className="floating-menu-separator" />
+              <button className="floating-menu-item"><span className="menu-item-icon"><LogOut size={16} /></span><span><strong>Terminar sessão</strong></span></button>
+            </FloatingMenu>
+          </div>
         </div>
-        <div className="topbar-center">
-          <div className="global-search"><Search size={16} /><span>Pesquisar em tudo</span><kbd>Ctrl K</kbd></div>
-        </div>
-        <div className="topbar-tools">
-          <button className="icon-button" aria-label="Alternar tema" onClick={() => setDark(!dark)}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
-          <button className="icon-button notification-button" aria-label="Notificações"><Bell size={17} /><i /></button>
-          <div className="profile-avatar">BS</div>
-        </div>
-      </div>
 
-      <div className="workspace-body">
-        <aside className="app-rail">
-          <div className="rail-top">
-            {navigation.map(({ label, icon: Icon }) => (
-              <button key={label} className={'rail-item ' + (activeNav === label ? 'selected' : '')} onClick={() => setActiveNav(label)} title={label}>
-                <Icon size={19} strokeWidth={1.8} /><span>{label}</span>
-              </button>
-            ))}
-            <div className="rail-separator" />
-            <button className={'rail-item ' + (activeNav === 'Definições' ? 'selected' : '')} title="Definições" onClick={() => setActiveNav('Definições')}><Settings2 size={19} /><span>Definições</span></button>
-          </div>
-          <div className="rail-bottom">
-            <button className="rail-item" title="Ajuda"><CircleHelp size={19} /><span>Ajuda</span></button>
-            <div className="rail-user">BS<span className="presence-dot" /></div>
-          </div>
-        </aside>
-
-        <PageTransition pageKey={activeNav}>
-        {activeNav === 'Definições' ? (
-          <SettingsPage dark={dark} setDark={setDark} fontFamily={fontFamily} setFontFamily={setFontFamily} />
-        ) : (
-          <div className="chat-view">
-        <section className="conversation-panel">
-          <div className="conversation-heading">
-            <div><div className="eyebrow">COMUNICAÇÃO</div><h1>{activeNav === 'Mensagens' ? 'Mensagens' : activeNav}</h1></div>
-            <button className="new-chat-button" aria-label="Nova conversa"><Plus size={17} /></button>
-          </div>
-          <div className="conversation-search">
-            <Search size={15} />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Procurar conversa" />
-            <kbd>/</kbd>
-          </div>
-          <div className="conversation-list">
-            {filteredConversations.map((conversation) => (
-              <button key={conversation.id} className={'conversation-item ' + (activeId === conversation.id ? 'active' : '')} onClick={() => { setActiveId(conversation.id); setConversations((current) => current.map((item) => item.id === conversation.id ? { ...item, unread: 0 } : item)) }}>
-                <div className={'conversation-avatar avatar-' + conversation.id}>
-                  {conversation.initials}
-                  {conversation.online && <i className="presence-dot" />}
-                </div>
-                <div className="conversation-copy">
-                  <div className="conversation-line"><strong>{conversation.name}</strong><time>{conversation.time}</time></div>
-                  <p>{conversation.preview}</p>
-                </div>
-                {conversation.unread && <span className="unread-count">{conversation.unread}</span>}
-              </button>
-            ))}
-            {filteredConversations.length === 0 && <div className="empty-search">Nenhuma conversa encontrada.</div>}
-          </div>
-        </section>
-
-        <section className="chat-workspace">
-          <div className="chat-header">
-            <div className="chat-person">
-              <div className={'conversation-avatar avatar-' + activeConversation.id}>{activeConversation.initials}</div>
-              <div><h2>{activeConversation.name}</h2></div>
+        <div className="workspace-body">
+          <aside className="app-rail">
+            <div className="rail-top">
+              {navigation.map(({ label, icon: Icon }) => (
+                <button key={label} className={'rail-item ' + (activeNav === label ? 'selected' : '')} onClick={() => setActiveNav(label)} title={label}>
+                  <Icon size={19} strokeWidth={1.8} /><span>{label}</span>
+                </button>
+              ))}
+              <div className="rail-separator" />
+              <button className={'rail-item ' + (activeNav === 'Definições' ? 'selected' : '')} title="Definições" onClick={() => setActiveNav('Definições')}><Settings2 size={19} /><span>Definições</span></button>
             </div>
-            <div className="chat-header-actions">
-              <button className={'icon-button ' + (privacyOpen ? 'pressed' : '')} onClick={() => setPrivacyOpen(!privacyOpen)} aria-label="Alternar painel de privacidade"><PanelRight size={18} /></button>
-              <button className="icon-button" aria-label="Mais opções"><MoreHorizontal size={19} /></button>
+            <div className="rail-bottom">
+              <button className="rail-item" title="Ajuda"><CircleHelp size={19} /><span>Ajuda</span></button>
+              <div className="rail-user">BS<span className="presence-dot" /></div>
             </div>
-          </div>
+          </aside>
 
-          <div className="chat-scroll-area" ref={chatScrollRef} onScroll={(event) => { const element = event.currentTarget; stickToBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 100 }}>
-            <div className="chat-date-divider"><span>Hoje</span></div>
-            <div className="message-list">
-              {activeConversation.messages.length === 0 ? <div className="chat-empty-state"><MessageCircle size={24} /><strong>Esta conversa ainda está vazia</strong><span>Envia a primeira mensagem para começar.</span></div> : <AnimatePresence initial={false}>
-                {activeConversation.messages.map((message) => (
-                  <motion.article key={message.id} className={'message-row ' + (message.own ? 'own-message' : '')} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
-                    <div className={'message-avatar avatar-' + (message.initials === 'EU' ? 'self' : message.initials === 'MC' ? '2' : '3')}>{message.initials}</div>
-                    <div className="message-content">
-                      <div className="message-meta"><strong>{message.author}</strong><time>{message.time}</time></div>
-                      <p>{message.text}</p>
+          <PageTransition pageKey={activeNav}>
+            {activeNav === 'Definições' ? (
+              <SettingsPage dark={dark} setDark={setDark} fontFamily={fontFamily} setFontFamily={setFontFamily} />
+            ) : (
+              <div className="chat-view">
+                <section className="conversation-panel">
+                  <div className="conversation-heading">
+                    <div><div className="eyebrow">ESPAÇO DE TRABALHO</div><h1>{activeNav === 'Mensagens' ? 'Mensagens' : activeNav}</h1></div>
+                    <FloatingMenu align="right" className="new-chat-menu" trigger={<span className="new-chat-button"><Plus size={17} /></span>}>
+                      <div className="menu-caption">NOVA CONVERSA</div>
+                      <button className="floating-menu-item"><span className="menu-item-icon"><UserRound size={16} /></span><span><strong>Mensagem direta</strong><small>Conversar com uma pessoa</small></span></button>
+                      <button className="floating-menu-item"><span className="menu-item-icon"><Users size={16} /></span><span><strong>Criar grupo</strong><small>Juntar várias pessoas</small></span></button>
+                    </FloatingMenu>
+                  </div>
+                  <div className="conversation-search">
+                    <Search size={15} />
+                    <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Procurar conversa" />
+                    <kbd>/</kbd>
+                  </div>
+                  <div className="conversation-list">
+                    {filteredConversations.map((conversation) => (
+                      <button key={conversation.id} className={'conversation-item ' + (activeId === conversation.id ? 'active' : '')} onClick={() => { setActiveId(conversation.id); setConversations((current) => current.map((item) => item.id === conversation.id ? { ...item, unread: 0 } : item)) }}>
+                        <div className={'conversation-avatar avatar-' + conversation.id}>
+                          {conversation.initials}
+                          {conversation.online && <i className="presence-dot" />}
+                        </div>
+                        <div className="conversation-copy">
+                          <div className="conversation-line"><strong>{conversation.name}</strong><time>{conversation.time}</time></div>
+                          <p>{conversation.preview}</p>
+                        </div>
+                        {conversation.unread && <span className="unread-count">{conversation.unread}</span>}
+                      </button>
+                    ))}
+                    {filteredConversations.length === 0 && <div className="empty-search">Nenhuma conversa encontrada.</div>}
+                  </div>
+                  <div className="conversation-panel-footer"><span className="footer-avatar">BS</span><div><strong>Bruno</strong><span>Conta pessoal</span></div><MoreHorizontal size={17} /></div>
+                </section>
+
+                <section className="chat-workspace">
+                  <div className="chat-header">
+                    <div className="chat-person">
+                      <div className={'conversation-avatar avatar-' + activeConversation.id}>{activeConversation.initials}</div>
+                      <div><h2>{activeConversation.name}</h2><span className="chat-presence">{activeConversation.online ? 'Disponível' : activeConversation.group ? '4 membros' : 'Conversa'}</span></div>
                     </div>
-                    {message.own && <CheckCheck className="message-read" size={14} />}
-                  </motion.article>
-                ))}
-              </AnimatePresence>}
-            </div>
-          </div>
+                    <div className="chat-header-actions">
+                      <button className={'icon-button ' + (privacyOpen ? 'pressed' : '')} onClick={() => setPrivacyOpen(!privacyOpen)} aria-label="Alternar painel de privacidade"><PanelRight size={18} /></button>
+                      <FloatingMenu align="right" className="chat-actions-menu" trigger={<span className="icon-button"><MoreHorizontal size={19} /></span>}>
+                        <button className="floating-menu-item"><span className="menu-item-icon"><Pin size={16} /></span><span><strong>Fixar conversa</strong><small>Manter no topo da lista</small></span></button>
+                        <button className="floating-menu-item"><span className="menu-item-icon"><Search size={16} /></span><span><strong>Pesquisar nesta conversa</strong></span></button>
+                        <div className="floating-menu-separator" />
+                        <button className="floating-menu-item"><span className="menu-item-icon"><Info size={16} /></span><span><strong>Detalhes da conversa</strong></span></button>
+                        <button className="floating-menu-item"><span className="menu-item-icon"><Archive size={16} /></span><span><strong>Arquivar conversa</strong></span></button>
+                      </FloatingMenu>
+                    </div>
+                  </div>
 
-          <div className="composer-wrap">
-            <form className="message-composer" onSubmit={sendMessage}>
-              <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder={'Enviar mensagem a ' + activeConversation.name + '...'} rows={1} />
-              <div className="composer-toolbar">
-                <div className="composer-tools">
-                  <button type="button" aria-label="Anexar ficheiro"><Paperclip size={17} /></button>
-                  <button type="button" aria-label="Inserir emoji"><Smile size={17} /></button>
-                  <span className="composer-hint">Enter para enviar · Shift + Enter para nova linha</span>
-                </div>
-                <button className="send-button" type="submit" disabled={!draft.trim()} aria-label="Enviar mensagem"><Send size={16} /></button>
+                  <div className="chat-scroll-area" ref={chatScrollRef} onScroll={(event) => { const element = event.currentTarget; stickToBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 100 }}>
+                    <div className="chat-date-divider"><span>Hoje</span></div>
+                    <div className="message-list">
+                      {activeConversation.messages.length === 0 ? <div className="chat-empty-state"><MessageCircle size={24} /><strong>Esta conversa ainda está vazia</strong><span>Envia a primeira mensagem para começar.</span></div> : <AnimatePresence initial={false}>
+                        {activeConversation.messages.map((message) => (
+                          <motion.article key={message.id} className={'message-row ' + (message.own ? 'own-message' : '')} initial={{ opacity: 0, y: 10, scale: .99 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: .22, ease: [.22, 1, .36, 1] }}>
+                            <div className={'message-avatar avatar-' + (message.initials === 'EU' ? 'self' : message.initials === 'MC' ? '2' : '3')}>{message.initials}</div>
+                            <div className="message-content">
+                              <div className="message-meta"><strong>{message.author}</strong><time>{message.time}</time></div>
+                              <p>{message.text}</p>
+                            </div>
+                            {message.own && <CheckCheck className="message-read" size={14} />}
+                          </motion.article>
+                        ))}
+                      </AnimatePresence>}
+                    </div>
+                  </div>
+
+                  <div className="composer-wrap">
+                    <form className="message-composer" onSubmit={sendMessage}>
+                      <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder={'Enviar mensagem a ' + activeConversation.name + '...'} rows={1} />
+                      <div className="composer-toolbar">
+                        <div className="composer-tools">
+                          <button type="button" aria-label="Anexar ficheiro"><Paperclip size={17} /></button>
+                          <button type="button" aria-label="Inserir emoji"><Smile size={17} /></button>
+                          <span className="composer-hint">Enter para enviar · Shift + Enter para nova linha</span>
+                        </div>
+                        <button className="send-button" type="submit" disabled={!draft.trim()} aria-label="Enviar mensagem"><Send size={16} /></button>
+                      </div>
+                    </form>
+                  </div>
+
+                  <AnimatePresence>
+                    {activeNav === 'Mensagens' && privacyOpen && (
+                      <motion.aside className="privacy-panel floating-privacy-panel" initial={{ opacity: 0, y: 8, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: .98 }} transition={{ duration: .2, ease: [.22, 1, .36, 1] }}>
+                        <div className="privacy-inner">
+                          <div className="privacy-heading">
+                            <div><h2>Privacidade</h2></div>
+                            <button className="icon-button" onClick={() => setPrivacyOpen(false)} aria-label="Fechar painel"><X size={16} /></button>
+                          </div>
+                          <div className="privacy-block">
+                            <div className="privacy-stat"><span>Mensagens</span><strong>{activeConversation.messages.length}</strong></div>
+                            <div className="privacy-stat"><span>Participantes</span><strong>{activeConversation.group ? '4' : '2'}</strong></div>
+                          </div>
+                          <div className="privacy-block">
+                            <div className="rule-row"><div className="rule-icon"><span className="at-sign">@</span></div><div><strong>Dados pessoais</strong><span>Deteção de padrões</span></div></div>
+                            <div className="rule-row"><div className="rule-icon"><FileText size={15} /></div><div><strong>Registo de eventos</strong><span>Histórico de alertas</span></div></div>
+                          </div>
+                          <button className="privacy-settings-button" onClick={() => setActiveNav('Definições')}><Settings2 size={15} /> Configurar privacidade <ChevronDown size={13} /></button>
+                        </div>
+                      </motion.aside>
+                    )}
+                  </AnimatePresence>
+                </section>
               </div>
-            </form>
-          </div>
-        </section>
-
-          </div>
-        )}
-        </PageTransition>
-
-        <AnimatePresence>
-          {activeNav === 'Mensagens' && privacyOpen && (
-            <motion.aside className="privacy-panel" initial={{ width: 0, opacity: 0 }} animate={{ width: 286, opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={{ duration: 0.22, ease: 'easeInOut' }}>
-              <div className="privacy-inner">
-                <div className="privacy-heading">
-                  <div><h2>Privacidade</h2></div>
-                  <button className="icon-button" onClick={() => setPrivacyOpen(false)} aria-label="Fechar painel"><X size={16} /></button>
-                </div>
-                <div className="privacy-block">
-                  <div className="privacy-stat"><span>Mensagens</span><strong>{activeConversation.messages.length}</strong></div>
-                  <div className="privacy-stat"><span>Participantes</span><strong>{activeConversation.group ? '4' : '2'}</strong></div>
-                </div>
-                <div className="privacy-block">
-                  <div className="rule-row"><div className="rule-icon"><span className="at-sign">@</span></div><div><strong>Dados pessoais</strong><span>Deteção de padrões</span></div></div>
-                  <div className="rule-row"><div className="rule-icon"><FileText size={15} /></div><div><strong>Registo de eventos</strong><span>Histórico de alertas</span></div></div>
-                </div>
-                <button className="privacy-settings-button"><Settings2 size={15} /> Configurar privacidade <ChevronDown size={13} /></button>
-              </div>
-            </motion.aside>
-          )}
-        </AnimatePresence>
-      </div>
-    </main>
+            )}
+          </PageTransition>
+        </div>
+      </main>
     </EntranceAnimation>
   )
 }
