@@ -12,6 +12,8 @@ export default function FloatingMenu({ trigger, children, align = 'left', classN
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const reduceMotion = useReducedMotion()
+  const origin = align === 'right' ? '100% 0%' : '0% 0%'
+  const revealOrigin = align === 'right' ? '100% 0%' : '0% 0%'
 
   useEffect(() => {
     if (!open) return
@@ -54,17 +56,27 @@ export default function FloatingMenu({ trigger, children, align = 'left', classN
         {open && (
           <motion.div
             className="floating-menu-popover"
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -5, scale: .98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -3, scale: .985 }}
-            transition={reduceMotion ? { duration: .12 } : {
-              type: 'spring',
-              stiffness: 470,
-              damping: 32,
-              mass: .72,
-              opacity: { duration: .13 },
+            initial={reduceMotion
+              ? { opacity: 0 }
+              : { opacity: 0, clipPath: 'circle(0% at ' + revealOrigin + ')', scale: 0.96, y: -2 }}
+            animate={reduceMotion
+              ? { opacity: 1 }
+              : { opacity: 1, clipPath: 'circle(150% at ' + revealOrigin + ')', scale: 1, y: 0 }}
+            exit={reduceMotion
+              ? { opacity: 0 }
+              : { opacity: 0, clipPath: 'circle(0% at ' + revealOrigin + ')', scale: 0.985, y: -1 }}
+            transition={reduceMotion
+              ? { duration: 0.12 }
+              : {
+                  clipPath: { type: 'spring', stiffness: 180, damping: 25, mass: 0.8 },
+                  scale: { type: 'spring', stiffness: 420, damping: 30, mass: 0.72 },
+                  y: { type: 'spring', stiffness: 420, damping: 32, mass: 0.72 },
+                  opacity: { duration: 0.14, ease: 'easeOut' },
+                }}
+            style={{
+              transformOrigin: origin,
+              willChange: 'clip-path, transform, opacity',
             }}
-            style={{ transformOrigin: align === 'right' ? 'top right' : 'top left' }}
             onClick={closeAfterAction}
           >
             {children}
