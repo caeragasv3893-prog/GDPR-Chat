@@ -657,9 +657,6 @@ input:focus, textarea:focus, select:focus {
 .floating-menu-popover {
   transform-origin: var(--menu-origin, top left);
 }
-.floating-menu-item {
-  animation: menu-item-in 180ms var(--motion-ease) both;
-}
 .conversation-item.active {
   animation: selection-settle 220ms var(--motion-ease);
 }
