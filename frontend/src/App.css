@@ -883,3 +883,165 @@ input:focus, textarea:focus, select:focus {
   --warning: #c6b58d;
   --shadow: 0 18px 60px rgba(0,0,0,.22);
 }
+
+/* Message replies, emoji picker and local reactions */
+.message-row { padding-right: 38px; }
+.message-actions {
+  position: absolute;
+  top: -13px;
+  right: 5px;
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-1);
+  box-shadow: 0 5px 18px rgba(0,0,0,.14);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(3px);
+  transition: opacity 140ms ease, transform 140ms ease;
+  z-index: 3;
+}
+.message-row:hover .message-actions,
+.message-row:focus-within .message-actions {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+.message-actions button,
+.message-emoji-picker button,
+.composer-emoji-picker button {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 17px;
+  cursor: pointer;
+}
+.message-actions button:hover,
+.message-emoji-picker button:hover,
+.composer-emoji-picker button:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.message-reply-preview {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0 0 6px;
+  padding: 5px 8px;
+  border-left: 2px solid var(--text-muted);
+  border-radius: 0 7px 7px 0;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  text-align: left;
+}
+.message-reply-preview > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  font-size: 10px;
+}
+.message-reply-preview strong { color: var(--text-primary); }
+.message-reply-preview span:not(strong) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reply-composer-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 8px;
+  padding: 8px 9px;
+  border-left: 2px solid var(--text-secondary);
+  border-radius: 0 8px 8px 0;
+  background: var(--surface-2);
+}
+.reply-composer-preview > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  color: var(--text-muted);
+}
+.reply-composer-preview > div > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+}
+.reply-composer-preview strong { color: var(--text-primary); }
+.reply-composer-preview small {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reply-composer-preview > button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.reply-composer-preview > button:hover { background: var(--surface-hover); color: var(--text-primary); }
+.composer-emoji-picker,
+.message-emoji-picker {
+  position: absolute;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface-1);
+  box-shadow: 0 14px 38px rgba(0,0,0,.22);
+}
+.composer-emoji-picker {
+  left: 10px;
+  bottom: calc(100% + 9px);
+  grid-template-columns: repeat(5, 1fr);
+}
+.message-emoji-picker {
+  top: 18px;
+  right: 5px;
+  grid-template-columns: repeat(5, 1fr);
+}
+.message-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+}
+.message-reactions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 25px;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+.message-reactions button span { font-size: 10px; }
+.message-composer { position: relative; }
+@media (hover: none) {
+  .message-actions { opacity: 1; pointer-events: auto; transform: none; }
+}
