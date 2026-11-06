@@ -163,7 +163,7 @@ function App() {
           </div>
           <div className="topbar-center">
             <FloatingMenu className="search-menu" align="left" trigger={<div className="global-search"><Search size={16} /><span>Pesquisar em tudo</span><kbd>Ctrl K</kbd></div>}>
-              <div className="floating-search-field"><Search size={17} /><input placeholder="Pesquisar mensagens, pessoas..." autoFocus /></div>
+              <div className="floating-search-field"><Search size={17} /><input value={search} onChange={(event) => { setSearch(event.target.value); setActiveNav("Mensagens") }} placeholder="Pesquisar mensagens, pessoas..." autoFocus /></div>
               <div className="menu-caption">ATALHOS</div>
               <button className="floating-menu-item"><span className="menu-item-icon"><MessageCircle size={16} /></span><span><strong>Mensagens</strong><small>Procurar em conversas</small></span><kbd>⌘ 1</kbd></button>
               <button className="floating-menu-item"><span className="menu-item-icon"><Users size={16} /></span><span><strong>Contactos</strong><small>Encontrar pessoas</small></span><kbd>⌘ 2</kbd></button>
