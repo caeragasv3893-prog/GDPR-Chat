@@ -1255,3 +1255,46 @@ select:focus {
   border-color: #777982;
   box-shadow: 0 0 0 3px rgba(150,150,160,.09), var(--shadow);
 }
+
+
+/* Conversation search is available from the conversation actions menu */
+.conversation-message-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 7px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-muted);
+}
+.conversation-message-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+}
+.conversation-message-search input:focus {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+.conversation-message-search button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.conversation-message-search button:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
