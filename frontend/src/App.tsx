@@ -4,7 +4,7 @@ import {
   Archive, Bell, CheckCheck, ChevronDown, CircleHelp, FileText,
   MessageCircle, MoreHorizontal, Paperclip, PanelRight, Plus, Search, Send,
   Settings2, ShieldCheck, Smile, Sun, Moon, Users, X, Minus, Square,
-  SlidersHorizontal, UserRound, LogOut, Pin, Info,
+  SlidersHorizontal, UserRound, LogOut, Pin, Info, Reply, X as CloseIcon,
 } from 'lucide-react'
 import './App.css'
 import SettingsPage from './pages/SettingsPage'
@@ -12,7 +12,7 @@ import PageTransition from './components/PageTransition'
 import EntranceAnimation from './components/EntranceAnimation'
 import FloatingMenu from './components/FloatingMenu'
 
-type Message = { id: number; author: string; initials: string; time: string; text: string; own?: boolean }
+type Message = { id: number; author: string; initials: string; time: string; text: string; own?: boolean; replyTo?: { author: string; text: string }; reactions?: string[] }
 type Conversation = {
   id: number; name: string; initials: string; detail: string; time: string; preview: string
   unread?: number; online?: boolean; group?: boolean; messages: Message[]
@@ -64,6 +64,8 @@ const initialConversations: Conversation[] = [
   },
 ]
 
+const emojiChoices = ['😀', '😂', '🥹', '😍', '🤔', '😎', '😭', '😮', '👍', '👎', '❤️', '🔥', '🎉', '👏', '🙏', '💯', '✅', '👀', '🚀', '✨']
+
 const navigation = [
   { label: 'Mensagens', icon: MessageCircle },
   { label: 'Contactos', icon: Users },
@@ -77,6 +79,9 @@ function App() {
   const [pinnedIds, setPinnedIds] = useState<number[]>([])
   const [search, setSearch] = useState('')
   const [draft, setDraft] = useState('')
+  const [replyTo, setReplyTo] = useState<Message | null>(null)
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false)
+  const [reactionPickerFor, setReactionPickerFor] = useState<number | null>(null)
   const [privacyOpen, setPrivacyOpen] = useState(false)
   const [dark, setDark] = useState(true)
   const [activeNav, setActiveNav] = useState('Mensagens')
@@ -120,6 +125,7 @@ function App() {
       id: Date.now(), author: 'Tu', initials: 'EU',
       time: new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }),
       text, own: true,
+      ...(replyTo ? { replyTo: { author: replyTo.author, text: replyTo.text } } : {}),
     }
     setConversations((current) => current.map((item) =>
       item.id === activeId
@@ -127,6 +133,24 @@ function App() {
         : item,
     ))
     setDraft('')
+    setReplyTo(null)
+    setEmojiPickerOpen(false)
+  }
+
+  const insertEmoji = (emoji: string) => {
+    if (reactionPickerFor !== null) {
+      setConversations((current) => current.map((conversation) => conversation.id !== activeId ? conversation : {
+        ...conversation,
+        messages: conversation.messages.map((message) => message.id !== reactionPickerFor ? message : {
+          ...message,
+          reactions: message.reactions?.includes(emoji) ? message.reactions.filter((item) => item !== emoji) : [...(message.reactions ?? []), emoji],
+        }),
+      }))
+      setReactionPickerFor(null)
+      return
+    }
+    setDraft((current) => current + emoji)
+    setEmojiPickerOpen(false)
   }
 
   const handleComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -269,9 +293,16 @@ function App() {
                             <div className={'message-avatar avatar-' + (message.initials === 'EU' ? 'self' : message.initials === 'MC' ? '2' : '3')}>{message.initials}</div>
                             <div className="message-content">
                               <div className="message-meta"><strong>{message.author}</strong><time>{message.time}</time></div>
+                              {message.replyTo && <button type="button" className="message-reply-preview" onClick={() => setReplyTo(message)}><Reply size={12} /><span><strong>{message.replyTo.author}</strong>{message.replyTo.text}</span></button>}
                               <p>{message.text}</p>
+                              {message.reactions && message.reactions.length > 0 && <div className="message-reactions">{message.reactions.map((emoji) => <button type="button" key={emoji} onClick={() => insertEmoji(emoji)}>{emoji}<span>1</span></button>)}</div>}
+                            </div>
+                            <div className="message-actions">
+                              <button type="button" aria-label="Responder à mensagem" title="Responder" onClick={() => { setReplyTo(message); setEmojiPickerOpen(false) }}><Reply size={14} /></button>
+                              <button type="button" aria-label="Adicionar reação" title="Adicionar reação" onClick={() => { setReactionPickerFor(reactionPickerFor === message.id ? null : message.id); setEmojiPickerOpen(false) }}><Smile size={14} /></button>
                             </div>
                             {message.own && <CheckCheck className="message-read" size={14} />}
+                            {reactionPickerFor === message.id && <div className="message-emoji-picker">{emojiChoices.map((emoji) => <button type="button" key={emoji} onClick={() => insertEmoji(emoji)}>{emoji}</button>)}</div>}
                           </motion.article>
                         ))}
                       </AnimatePresence>}
@@ -280,15 +311,17 @@ function App() {
 
                   <div className="composer-wrap">
                     <form className="message-composer" onSubmit={sendMessage}>
+                      {replyTo && <div className="reply-composer-preview"><div><Reply size={13} /><span>A responder a <strong>{replyTo.author}</strong><small>{replyTo.text}</small></span></div><button type="button" aria-label="Cancelar resposta" onClick={() => setReplyTo(null)}><CloseIcon size={15} /></button></div>}
                       <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder={'Enviar mensagem a ' + activeConversation.name + '...'} rows={1} />
                       <div className="composer-toolbar">
                         <div className="composer-tools">
                           <button type="button" aria-label="Anexar ficheiro"><Paperclip size={17} /></button>
-                          <button type="button" aria-label="Inserir emoji"><Smile size={17} /></button>
+                          <button type="button" aria-label="Inserir emoji" onClick={() => { setEmojiPickerOpen((value) => !value); setReactionPickerFor(null) }}><Smile size={17} /></button>
                           <span className="composer-hint">Enter para enviar · Shift + Enter para nova linha</span>
                         </div>
                         <button className="send-button" type="submit" disabled={!draft.trim()} aria-label="Enviar mensagem"><Send size={16} /></button>
                       </div>
+                      {emojiPickerOpen && <div className="composer-emoji-picker">{emojiChoices.map((emoji) => <button type="button" key={emoji} onClick={() => insertEmoji(emoji)}>{emoji}</button>)}</div>}
                     </form>
                   </div>
 
