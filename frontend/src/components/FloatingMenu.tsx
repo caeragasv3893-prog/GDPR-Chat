@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 
 type FloatingMenuProps = {
   trigger: ReactNode
@@ -34,7 +34,7 @@ export default function FloatingMenu({ trigger, children, align = 'left', classN
     }
   }, [open])
 
-  const closeAfterAction = (event: React.MouseEvent<HTMLDivElement>) => {
+  const closeAfterAction = (event: MouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement
     if (target.closest('button, [role="menuitem"]')) setOpen(false)
   }
