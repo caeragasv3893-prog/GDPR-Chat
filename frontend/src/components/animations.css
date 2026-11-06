@@ -46,3 +46,27 @@
     animation: none;
   }
 }
+
+
+/* Consistent motion language for all interactive surfaces */
+:root {
+  --ui-motion-ease: cubic-bezier(.22, 1, .36, 1);
+}
+.app-shell button:not(:disabled),
+.app-shell summary,
+.app-shell input,
+.app-shell textarea,
+.app-shell select {
+  transition-timing-function: var(--ui-motion-ease);
+}
+.app-shell button:not(:disabled):active {
+  transform: scale(.975);
+}
+.app-shell button:focus-visible,
+.app-shell summary:focus-visible,
+.app-shell input:focus-visible,
+.app-shell textarea:focus-visible,
+.app-shell select:focus-visible {
+  outline: 2px solid var(--text-secondary);
+  outline-offset: 3px;
+}
