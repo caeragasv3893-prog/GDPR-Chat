@@ -776,3 +776,21 @@ input:focus, textarea:focus, select:focus {
   -webkit-appearance: none;
   line-height: normal;
 }
+
+.floating-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: inherit;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  line-height: normal;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.new-chat-menu > .floating-menu-trigger,
+.chat-actions-menu > .floating-menu-trigger { display: block; }
