@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Archive, CircleHelp, MessageCircle, MoreHorizontal, Paperclip, PanelRight,
-  Plus, Search, Send, Settings2, ShieldCheck, Smile, Users, X, Minus, Square,
-  UserRound, Pin, Info, Reply,
+  Archive, CheckCheck, ChevronDown, CircleHelp, FileText, MessageCircle,
+  MoreHorizontal, Paperclip, PanelRight, Plus, Search, Send, Settings2,
+  ShieldCheck, Smile, Users, X, Minus, Square, UserRound, Pin, Info, Reply,
 } from 'lucide-react'
 import './App.css'
 import SettingsPage from './pages/SettingsPage'
