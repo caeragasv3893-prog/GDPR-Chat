@@ -255,7 +255,7 @@ function App() {
                         <button className="floating-menu-item"><span className="menu-item-icon"><Search size={16} /></span><span><strong>Pesquisar nesta conversa</strong></span></button>
                         <div className="floating-menu-separator" />
                         <button className="floating-menu-item"><span className="menu-item-icon"><Info size={16} /></span><span><strong>Detalhes da conversa</strong></span></button>
-                        <button className="floating-menu-item" onClick={() => { setArchivedIds((current) => current.includes(activeId) ? current : [...current, activeId]); setActiveNav('Arquivo') }}><span className="menu-item-icon"><Archive size={16} /></span><span><strong>Arquivar conversa</strong></span></button>
+                        <button className="floating-menu-item" onClick={() => { const isArchived = archivedIds.includes(activeId); setArchivedIds((current) => isArchived ? current.filter((id) => id !== activeId) : [...current, activeId]); setActiveNav(isArchived ? 'Mensagens' : 'Arquivo') }}><span className="menu-item-icon"><Archive size={16} /></span><span><strong>{archivedIds.includes(activeId) ? 'Restaurar conversa' : 'Arquivar conversa'}</strong></span></button>
                       </FloatingMenu>
                     </div>
                   </div>
