@@ -12,7 +12,8 @@ import PageTransition from './components/PageTransition'
 import EntranceAnimation from './components/EntranceAnimation'
 import FloatingMenu from './components/FloatingMenu'
 
-type Message = { id: number; author: string; initials: string; time: string; text: string; own?: boolean; replyTo?: { author: string; text: string }; reactions?: string[] }
+type Reaction = { emoji: string; count: number; reactedByMe: boolean }
+type Message = { id: number; author: string; initials: string; time: string; text: string; own?: boolean; replyTo?: { author: string; text: string }; reactions?: Reaction[] }
 type Conversation = {
   id: number; name: string; initials: string; detail: string; time: string; preview: string
   unread?: number; online?: boolean; group?: boolean; messages: Message[]
@@ -137,15 +138,35 @@ function App() {
     setEmojiPickerOpen(false)
   }
 
+  const toggleReaction = (messageId: number, emoji: string) => {
+    setConversations((current) => current.map((conversation) => conversation.id !== activeId ? conversation : {
+      ...conversation,
+      messages: conversation.messages.map((message) => {
+        if (message.id !== messageId) return message
+        const existing = message.reactions?.find((reaction) => reaction.emoji === emoji)
+        let reactions: Reaction[]
+        if (!existing) {
+          reactions = [...(message.reactions ?? []), { emoji, count: 1, reactedByMe: true }]
+        } else if (existing.reactedByMe) {
+          reactions = message.reactions!.flatMap((reaction) => {
+            if (reaction.emoji !== emoji) return [reaction]
+            return reaction.count > 1
+              ? [{ ...reaction, count: reaction.count - 1, reactedByMe: false }]
+              : []
+          })
+        } else {
+          reactions = message.reactions!.map((reaction) => reaction.emoji === emoji
+            ? { ...reaction, count: reaction.count + 1, reactedByMe: true }
+            : reaction)
+        }
+        return { ...message, reactions }
+      }),
+    }))
+  }
+
   const insertEmoji = (emoji: string) => {
     if (reactionPickerFor !== null) {
-      setConversations((current) => current.map((conversation) => conversation.id !== activeId ? conversation : {
-        ...conversation,
-        messages: conversation.messages.map((message) => message.id !== reactionPickerFor ? message : {
-          ...message,
-          reactions: message.reactions?.includes(emoji) ? message.reactions.filter((item) => item !== emoji) : [...(message.reactions ?? []), emoji],
-        }),
-      }))
+      toggleReaction(reactionPickerFor, emoji)
       setReactionPickerFor(null)
       return
     }
@@ -295,7 +316,7 @@ function App() {
                               <div className="message-meta"><strong>{message.author}</strong><time>{message.time}</time></div>
                               <AnimatePresence initial={false}>{message.replyTo && <motion.div className="message-reply-preview" initial={{ opacity: 0, height: 0, y: 7 }} animate={{ opacity: 1, height: 'auto', y: 0 }} exit={{ opacity: 0, height: 0, y: -5 }} transition={{ duration: .24, ease: [.22, 1, .36, 1] }}><Reply size={13} /><span><strong>{message.replyTo.author}</strong><span>{message.replyTo.text}</span></span></motion.div>}</AnimatePresence>
                               <p>{message.text}</p>
-                              <AnimatePresence initial={false}>{message.reactions && message.reactions.length > 0 && <motion.div className="message-reactions" initial={{ opacity: 0, height: 0, y: 5 }} animate={{ opacity: 1, height: 'auto', y: 0 }} exit={{ opacity: 0, height: 0, y: -4 }} transition={{ duration: .2, ease: [.22, 1, .36, 1] }}>{message.reactions.map((emoji, index) => <motion.button type="button" key={emoji} layout initial={{ opacity: 0, scale: .65, y: 5 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .7 }} transition={{ type: 'spring', stiffness: 520, damping: 27, delay: index * .025 }} whileHover={{ y: -2, scale: 1.06 }} whileTap={{ scale: .92 }} onClick={() => setReactionPickerFor(message.id)}>{emoji}<span>1</span></motion.button>)}</motion.div>}</AnimatePresence>
+                              <AnimatePresence initial={false}>{message.reactions && message.reactions.length > 0 && <motion.div className="message-reactions" initial={{ opacity: 0, height: 0, y: 5 }} animate={{ opacity: 1, height: 'auto', y: 0 }} exit={{ opacity: 0, height: 0, y: -4 }} transition={{ duration: .2, ease: [.22, 1, .36, 1] }}>{message.reactions.map((reaction, index) => <motion.button type="button" key={reaction.emoji} className={reaction.reactedByMe ? 'reacted-by-me' : ''} aria-label={reaction.reactedByMe ? 'Remover reação ' + reaction.emoji : 'Adicionar reação ' + reaction.emoji} aria-pressed={reaction.reactedByMe} layout initial={{ opacity: 0, scale: .65, y: 5 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .7 }} transition={{ type: 'spring', stiffness: 520, damping: 27, delay: index * .025 }} whileHover={{ y: -2, scale: 1.06 }} whileTap={{ scale: .92 }} onClick={() => toggleReaction(message.id, reaction.emoji)}>{reaction.emoji}<span>{reaction.count}</span></motion.button>)}</motion.div>}</AnimatePresence>
                             </div>
                             <div className="message-actions">
                               <button type="button" aria-label="Responder à mensagem" title="Responder" onClick={() => { setReplyTo(message); setEmojiPickerOpen(false) }}><Reply size={14} /></button>
