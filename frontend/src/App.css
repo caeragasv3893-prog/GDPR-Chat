@@ -574,3 +574,42 @@ body, button, input, textarea, select { font-family: var(--app-font), "Segoe UI"
 @media (prefers-reduced-motion: reduce) {
   .floating-menu-popover { animation: none !important; }
 }
+
+
+/* Compact floating layout refinement */
+.workspace-body {
+  padding: 0 12px 12px 10px;
+  gap: 8px;
+}
+.app-rail {
+  margin-top: 6px;
+  height: calc(100% - 6px);
+}
+.chat-view {
+  gap: 8px;
+  padding-top: 6px;
+}
+.conversation-panel {
+  width: 304px;
+  min-width: 276px;
+  padding-inline: 14px;
+  border-radius: 17px;
+  box-shadow: 0 9px 26px rgba(0,0,0,.11);
+}
+.chat-workspace {
+  border-radius: 17px;
+  box-shadow: 0 9px 26px rgba(0,0,0,.11);
+}
+.floating-menu-popover {
+  top: calc(100% + 6px);
+  box-shadow: 0 18px 48px rgba(0,0,0,.25), 0 2px 8px rgba(0,0,0,.10);
+}
+.privacy-panel.floating-privacy-panel {
+  top: 76px;
+  right: 12px;
+  bottom: 12px;
+}
+@media (max-width: 900px) {
+  .workspace-body { padding: 0 8px 8px 7px; gap: 7px; }
+  .chat-view { gap: 7px; padding-top: 5px; }
+}
