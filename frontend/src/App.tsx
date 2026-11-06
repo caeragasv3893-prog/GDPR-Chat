@@ -276,7 +276,7 @@ function App() {
                   <div className="chat-scroll-area" ref={chatScrollRef} onScroll={(event) => { const element = event.currentTarget; stickToBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 100 }}>
                     <div className="chat-date-divider"><span>Hoje</span></div>
                     <div className="message-list">
-                      {visibleMessages.length === 0 ? <div className="chat-empty-state"><MessageCircle size={24} /><strong>Esta conversa ainda está vazia</strong><span>Envia a primeira mensagem para começar.</span></div> : <AnimatePresence initial={false}>
+                      {visibleMessages.length === 0 ? <div className="chat-empty-state"><MessageCircle size={24} /><strong>{messageSearch ? "Nenhuma mensagem encontrada" : "Esta conversa ainda está vazia"}</strong><span>{messageSearch ? "Experimenta outro termo de pesquisa." : "Envia a primeira mensagem para começar."}</span></div> : <AnimatePresence initial={false}>
                         {visibleMessages.map((message) => (
                           <motion.article key={message.id} className={'message-row ' + (message.own ? 'own-message' : '')} initial={{ opacity: 0, y: 10, scale: .99 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: .22, ease: [.22, 1, .36, 1] }}>
                             <div className={'message-avatar avatar-' + (message.initials === 'EU' ? 'self' : message.initials === 'MC' ? '2' : '3')}>{message.initials}</div>
