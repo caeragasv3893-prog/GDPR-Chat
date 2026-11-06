@@ -858,7 +858,7 @@ input:focus, textarea:focus, select:focus {
   border-radius: 18px;
   background: transparent;
   box-shadow: none;
-  filter: drop-shadow(0 22px 34px rgba(0,0,0,.20)) drop-shadow(0 5px 12px rgba(0,0,0,.10));
+  filter: drop-shadow(0 18px 30px rgba(0,0,0,.14)) drop-shadow(0 4px 10px rgba(0,0,0,.07));
 }
 .floating-menu-reveal {
   border: 1px solid var(--border);
