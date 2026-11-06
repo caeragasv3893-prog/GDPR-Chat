@@ -1208,3 +1208,15 @@ input:focus, textarea:focus, select:focus {
     transition: none !important;
   }
 }
+
+
+/* Distinguish the current user's reaction from other participants' reactions */
+.message-reactions button.reacted-by-me {
+  border-color: var(--text-secondary);
+  background: color-mix(in srgb, var(--text-secondary) 13%, var(--surface-2));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-secondary) 22%, transparent);
+  color: var(--text-primary);
+}
+.message-reactions button.reacted-by-me span {
+  color: var(--text-primary);
+}
