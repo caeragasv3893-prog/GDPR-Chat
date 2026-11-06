@@ -613,3 +613,113 @@ body, button, input, textarea, select { font-family: var(--app-font), "Segoe UI"
   .workspace-body { padding: 0 8px 8px 7px; gap: 7px; }
   .chat-view { gap: 7px; padding-top: 5px; }
 }
+
+
+/* Unified interaction motion */
+:root {
+  --motion-fast: 140ms;
+  --motion-normal: 220ms;
+  --motion-slow: 340ms;
+  --motion-ease: cubic-bezier(.22, 1, .36, 1);
+}
+button, input, textarea, select, summary, a, [role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+button:not(:disabled), summary, [role="button"] {
+  transition:
+    color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    box-shadow var(--motion-normal) var(--motion-ease),
+    transform var(--motion-normal) var(--motion-ease),
+    opacity var(--motion-normal) ease;
+}
+button:not(:disabled):active, [role="button"]:active {
+  transform: scale(.975);
+}
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--text-secondary);
+  outline-offset: 3px;
+}
+input, textarea, select {
+  transition: border-color var(--motion-normal) ease, box-shadow var(--motion-normal) ease, background-color var(--motion-normal) ease;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: var(--text-muted);
+}
+.conversation-item, .rail-item, .font-option, .floating-menu-item, .icon-button,
+.new-chat-button, .theme-options button, .composer-tools button, .send-button {
+  will-change: transform;
+}
+.conversation-item:hover, .font-option:hover {
+  transform: translateY(-1px);
+}
+.rail-item:hover, .icon-button:hover, .composer-tools button:hover {
+  transform: translateY(-2px);
+}
+.floating-menu[open] > summary {
+  color: var(--text-primary);
+}
+.floating-menu-popover {
+  animation: menu-spring-in 220ms var(--motion-ease) both;
+  transform-origin: var(--menu-origin, top left);
+}
+@keyframes menu-spring-in {
+  0% { opacity: 0; transform: translateY(-7px) scale(.965); filter: blur(2px); }
+  70% { opacity: 1; transform: translateY(1px) scale(1.005); filter: blur(0); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+.floating-menu-item {
+  animation: menu-item-in 180ms var(--motion-ease) both;
+}
+.floating-menu-item:nth-child(2) { animation-delay: 15ms; }
+.floating-menu-item:nth-child(3) { animation-delay: 28ms; }
+.floating-menu-item:nth-child(4) { animation-delay: 41ms; }
+.floating-menu-item:nth-child(5) { animation-delay: 54ms; }
+@keyframes menu-item-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.conversation-item.active {
+  animation: selection-settle 220ms var(--motion-ease);
+}
+@keyframes selection-settle {
+  0% { transform: scale(.985); }
+  100% { transform: scale(1); }
+}
+.message-composer:focus-within {
+  transition: border-color 180ms ease, box-shadow 220ms var(--motion-ease), transform 220ms var(--motion-ease);
+  transform: translateY(-1px);
+}
+.send-button:not(:disabled) {
+  animation: send-ready 240ms var(--motion-ease);
+}
+@keyframes send-ready {
+  from { transform: scale(.88); opacity: .7; }
+  to { transform: scale(1); opacity: 1; }
+}
+.settings-section, .settings-page-header, .settings-option, .settings-font-heading, .font-option {
+  animation: settings-reveal 360ms var(--motion-ease) both;
+}
+.settings-option { animation-delay: 35ms; }
+.settings-font-heading { animation-delay: 65ms; }
+.font-option:nth-child(1) { animation-delay: 80ms; }
+.font-option:nth-child(2) { animation-delay: 100ms; }
+.font-option:nth-child(3) { animation-delay: 120ms; }
+.font-option:nth-child(4) { animation-delay: 140ms; }
+.font-option:nth-child(5) { animation-delay: 160ms; }
+.font-option:nth-child(6) { animation-delay: 180ms; }
+.font-option:nth-child(7) { animation-delay: 200ms; }
+.font-option:nth-child(8) { animation-delay: 220ms; }
+@keyframes settings-reveal {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
