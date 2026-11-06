@@ -73,6 +73,8 @@ const navigation = [
 function App() {
   const [conversations, setConversations] = useState(initialConversations)
   const [activeId, setActiveId] = useState(1)
+  const [archivedIds, setArchivedIds] = useState<number[]>([])
+  const [pinnedIds, setPinnedIds] = useState<number[]>([])
   const [search, setSearch] = useState('')
   const [draft, setDraft] = useState('')
   const [privacyOpen, setPrivacyOpen] = useState(false)
@@ -85,12 +87,11 @@ function App() {
   const previousActiveIdRef = useRef(activeId)
 
   const activeConversation = conversations.find((item) => item.id === activeId) ?? conversations[0]
-  const filteredConversations = useMemo(
-    () => conversations.filter((item) =>
-      item.name.toLowerCase().includes(search.toLowerCase()) ||
-      item.preview.toLowerCase().includes(search.toLowerCase()),
-    ),
-    [conversations, search],
+  const filteredConversations = useMemo(() => conversations
+    .filter((item) => activeNav === 'Arquivo' ? archivedIds.includes(item.id) : !archivedIds.includes(item.id))
+    .filter((item) => item.name.toLowerCase().includes(search.toLowerCase()) || item.preview.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) => Number(pinnedIds.includes(b.id)) - Number(pinnedIds.includes(a.id))),
+    [conversations, search, activeNav, archivedIds, pinnedIds],
   )
 
   useEffect(() => {
@@ -250,11 +251,11 @@ function App() {
                     <div className="chat-header-actions">
                       <button className={'icon-button ' + (privacyOpen ? 'pressed' : '')} onClick={() => setPrivacyOpen(!privacyOpen)} aria-label="Alternar painel de privacidade"><PanelRight size={18} /></button>
                       <FloatingMenu align="right" className="chat-actions-menu" trigger={<span className="icon-button"><MoreHorizontal size={19} /></span>}>
-                        <button className="floating-menu-item"><span className="menu-item-icon"><Pin size={16} /></span><span><strong>Fixar conversa</strong><small>Manter no topo da lista</small></span></button>
+                        <button className="floating-menu-item" onClick={() => setPinnedIds((current) => current.includes(activeId) ? current.filter((id) => id !== activeId) : [...current, activeId])}><span className="menu-item-icon"><Pin size={16} /></span><span><strong>{pinnedIds.includes(activeId) ? 'Desafixar conversa' : 'Fixar conversa'}</strong><small>Manter no topo da lista</small></span></button>
                         <button className="floating-menu-item"><span className="menu-item-icon"><Search size={16} /></span><span><strong>Pesquisar nesta conversa</strong></span></button>
                         <div className="floating-menu-separator" />
                         <button className="floating-menu-item"><span className="menu-item-icon"><Info size={16} /></span><span><strong>Detalhes da conversa</strong></span></button>
-                        <button className="floating-menu-item"><span className="menu-item-icon"><Archive size={16} /></span><span><strong>Arquivar conversa</strong></span></button>
+                        <button className="floating-menu-item" onClick={() => { setArchivedIds((current) => current.includes(activeId) ? current : [...current, activeId]); setActiveNav('Arquivo') }}><span className="menu-item-icon"><Archive size={16} /></span><span><strong>Arquivar conversa</strong></span></button>
                       </FloatingMenu>
                     </div>
                   </div>
