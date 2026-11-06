@@ -1220,3 +1220,24 @@ input:focus, textarea:focus, select:focus {
 .message-reactions button.reacted-by-me span {
   color: var(--text-primary);
 }
+
+
+/* Remove the unwanted grey mouse-focus frame from form fields */
+input:focus:not(:focus-visible),
+textarea:focus:not(:focus-visible),
+select:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.message-composer:focus-within {
+  border-color: var(--border);
+  box-shadow: var(--shadow);
+}
