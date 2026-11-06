@@ -4,7 +4,7 @@ import {
   Archive, Bell, CheckCheck, ChevronDown, CircleHelp, FileText,
   MessageCircle, MoreHorizontal, Paperclip, PanelRight, Plus, Search, Send,
   Settings2, ShieldCheck, Smile, Sun, Moon, Users, X, Minus, Square,
-  SlidersHorizontal, UserRound, LogOut, Pin, Video, Phone, Info, Command,
+  SlidersHorizontal, UserRound, LogOut, Pin, Info,
 } from 'lucide-react'
 import './App.css'
 import SettingsPage from './pages/SettingsPage'
