@@ -443,15 +443,15 @@ body, button, input, textarea, select { font-family: var(--app-font), "Segoe UI"
 
 /* Native anchored floating menus */
 .floating-menu { position: relative; display: inline-flex; min-width: 0; }
-.floating-menu > summary {
+.floating-menu-trigger {
   list-style: none;
   cursor: pointer;
   user-select: none;
   outline: none;
 }
-.floating-menu > summary::-webkit-details-marker { display: none; }
-.floating-menu > summary:focus-visible { outline: 2px solid var(--text-secondary); outline-offset: 4px; border-radius: 10px; }
-.floating-menu[open] { z-index: 100; }
+.floating-menu-trigger::-webkit-details-marker { display: none; }
+.floating-menu-trigger:focus-visible { outline: 2px solid var(--text-secondary); outline-offset: 4px; border-radius: 10px; }
+.floating-menu.is-open { z-index: 100; }
 .floating-menu-popover {
   position: absolute;
   top: calc(100% + 12px);
@@ -471,7 +471,7 @@ body, button, input, textarea, select { font-family: var(--app-font), "Segoe UI"
   from { opacity: 0; transform: translateY(-6px) scale(.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-.workspace-menu > summary {
+.workspace-menu > .floating-menu-trigger {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -480,14 +480,14 @@ body, button, input, textarea, select { font-family: var(--app-font), "Segoe UI"
   font-size: 15px;
   font-weight: 750;
 }
-.workspace-menu > summary > svg { color: var(--text-muted); transition: transform .2s ease; }
-.workspace-menu[open] > summary > svg { transform: rotate(180deg); }
+.workspace-menu > .floating-menu-trigger > svg { color: var(--text-muted); transition: transform .2s ease; }
+.workspace-menu.is-open > summary > svg { transform: rotate(180deg); }
 .workspace-mark { width: 29px; height: 29px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
 .topbar-center { overflow: visible; }
 .search-menu { width: min(390px, 100%); }
-.search-menu > summary { width: 100%; }
+.search-menu > .floating-menu-trigger { width: 100%; }
 .search-menu .global-search { width: 100%; cursor: pointer; transition: border-color .2s, background .2s; }
-.search-menu[open] .global-search, .global-search:hover { border-color: var(--text-muted); background: var(--surface-3); }
+.search-menu.is-open .global-search, .global-search:hover { border-color: var(--text-muted); background: var(--surface-3); }
 .floating-menu-item {
   width: 100%;
   min-height: 43px;
@@ -657,7 +657,7 @@ input:focus, textarea:focus, select:focus {
 .rail-item:hover, .icon-button:hover, .composer-tools button:hover {
   transform: translateY(-2px);
 }
-.floating-menu[open] > summary {
+.floating-menu.is-open > summary {
   color: var(--text-primary);
 }
 .floating-menu-popover {
@@ -722,4 +722,51 @@ input:focus, textarea:focus, select:focus {
     transition-duration: .01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+
+/* Native-feeling trigger surface and spring-driven menu surface */
+.floating-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: inherit;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  list-style: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.floating-menu-trigger:focus-visible {
+  outline: 2px solid var(--text-secondary);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+.floating-menu.is-open { z-index: 1001; }
+.floating-menu-popover {
+  z-index: 1002;
+  overflow: hidden;
+  transform-origin: top left;
+  backface-visibility: hidden;
+  will-change: transform, opacity, border-radius, filter;
+  box-shadow:
+    0 28px 80px rgba(0,0,0,.32),
+    0 8px 24px rgba(0,0,0,.16),
+    0 0 0 1px rgba(255,255,255,.025) inset;
+}
+.floating-menu-right .floating-menu-popover { transform-origin: top right; }
+.floating-menu-trigger:active { transform: scale(.985); }
+.workspace-menu > .floating-menu-trigger > svg:last-child {
+  transition: transform 260ms cubic-bezier(.2,.8,.2,1);
+}
+.workspace-menu.is-open > .floating-menu-trigger > svg:last-child { transform: rotate(180deg); }
+.search-menu > .floating-menu-trigger { width: 100%; }
+.search-menu .global-search { width: 100%; }
+.search-menu.is-open .global-search { border-color: var(--text-muted); background: var(--surface-3); }
+@media (prefers-reduced-motion: reduce) {
+  .floating-menu-popover { filter: none !important; }
 }
