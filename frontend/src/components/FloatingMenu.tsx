@@ -12,8 +12,7 @@ export default function FloatingMenu({ trigger, children, align = 'left', classN
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const reduceMotion = useReducedMotion()
-  const origin = align === 'right' ? '100% 0%' : '0% 0%'
-  const revealOrigin = align === 'right' ? '100% 0%' : '0% 0%'
+  const corner = align === 'right' ? '100% 0%' : '0% 0%'
 
   useEffect(() => {
     if (!open) return
@@ -56,30 +55,32 @@ export default function FloatingMenu({ trigger, children, align = 'left', classN
         {open && (
           <motion.div
             className="floating-menu-popover"
-            initial={reduceMotion
-              ? { opacity: 0 }
-              : { opacity: 0, clipPath: 'circle(0% at ' + revealOrigin + ')', scale: 0.96, y: -2 }}
-            animate={reduceMotion
-              ? { opacity: 1 }
-              : { opacity: 1, clipPath: 'circle(150% at ' + revealOrigin + ')', scale: 1, y: 0 }}
-            exit={reduceMotion
-              ? { opacity: 0 }
-              : { opacity: 0, clipPath: 'circle(0% at ' + revealOrigin + ')', scale: 0.985, y: -1 }}
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -3, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -2, scale: 0.99 }}
             transition={reduceMotion
               ? { duration: 0.12 }
               : {
-                  clipPath: { type: 'spring', stiffness: 180, damping: 25, mass: 0.8 },
-                  scale: { type: 'spring', stiffness: 420, damping: 30, mass: 0.72 },
-                  y: { type: 'spring', stiffness: 420, damping: 32, mass: 0.72 },
-                  opacity: { duration: 0.14, ease: 'easeOut' },
+                  opacity: { duration: 0.16, ease: 'easeOut' },
+                  y: { type: 'spring', stiffness: 430, damping: 34, mass: 0.7 },
+                  scale: { type: 'spring', stiffness: 390, damping: 32, mass: 0.72 },
                 }}
-            style={{
-              transformOrigin: origin,
-              willChange: 'clip-path, transform, opacity',
-            }}
+            style={{ transformOrigin: corner }}
             onClick={closeAfterAction}
           >
-            {children}
+            <motion.div
+              className="floating-menu-reveal"
+              initial={reduceMotion ? false : { clipPath: 'circle(0% at ' + corner + ')' }}
+              animate={reduceMotion
+                ? { clipPath: 'circle(150% at ' + corner + ')' }
+                : { clipPath: 'circle(150% at ' + corner + ')' }}
+              exit={reduceMotion ? { clipPath: 'circle(150% at ' + corner + ')' } : { clipPath: 'circle(0% at ' + corner + ')' }}
+              transition={reduceMotion
+                ? { duration: 0.12 }
+                : { type: 'spring', stiffness: 155, damping: 24, mass: 0.82 }}
+            >
+              {children}
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
