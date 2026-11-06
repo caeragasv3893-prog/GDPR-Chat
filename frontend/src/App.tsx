@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Archive, Bell, CheckCheck, ChevronDown, CircleHelp, FileText,
-  MessageCircle, MoreHorizontal, Paperclip, PanelRight, Plus, Search, Send,
-  Settings2, ShieldCheck, Smile, Sun, Moon, Users, X, Minus, Square,
-  SlidersHorizontal, UserRound, LogOut, Pin, Info, Reply,
+  Archive, CircleHelp, MessageCircle, MoreHorizontal, Paperclip, PanelRight,
+  Plus, Search, Send, Settings2, ShieldCheck, Smile, Users, X, Minus, Square,
+  UserRound, Pin, Info, Reply,
 } from 'lucide-react'
 import './App.css'
 import SettingsPage from './pages/SettingsPage'
@@ -79,6 +78,8 @@ function App() {
   const [archivedIds, setArchivedIds] = useState<number[]>([])
   const [pinnedIds, setPinnedIds] = useState<number[]>([])
   const [search, setSearch] = useState('')
+  const [conversationSearchOpen, setConversationSearchOpen] = useState(false)
+  const [messageSearch, setMessageSearch] = useState('')
   const [draft, setDraft] = useState('')
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false)
@@ -93,6 +94,7 @@ function App() {
   const previousActiveIdRef = useRef(activeId)
 
   const activeConversation = conversations.find((item) => item.id === activeId) ?? conversations[0]
+  const visibleMessages = activeConversation.messages.filter((message) => message.text.toLowerCase().includes(messageSearch.toLowerCase()) || message.author.toLowerCase().includes(messageSearch.toLowerCase()))
   const filteredConversations = useMemo(() => conversations
     .filter((item) => activeNav === 'Arquivo' ? archivedIds.includes(item.id) : !archivedIds.includes(item.id))
     .filter((item) => item.name.toLowerCase().includes(search.toLowerCase()) || item.preview.toLowerCase().includes(search.toLowerCase()))
@@ -197,41 +199,6 @@ function App() {
           </div>
         </header>
 
-        <div className="workspace-topbar">
-          <div className="topbar-heading">
-            <FloatingMenu className="workspace-menu" trigger={<><span className="workspace-mark"><ShieldCheck size={16} /></span><span>GDPR Project</span><ChevronDown size={14} /></>}>
-              <div className="menu-caption">ESPAÇO DE TRABALHO</div>
-              <button className="floating-menu-item selected"><span className="menu-item-icon"><ShieldCheck size={16} /></span><span><strong>GDPR Project</strong><small>Espaço atual</small></span><CheckCheck size={15} /></button>
-              <button className="floating-menu-item"><span className="menu-item-icon"><Plus size={16} /></span><span><strong>Criar espaço</strong><small>Começar um novo projeto</small></span></button>
-              <div className="floating-menu-separator" />
-              <button className="floating-menu-item"><span className="menu-item-icon"><SlidersHorizontal size={16} /></span><span><strong>Gerir espaço</strong><small>Preferências e membros</small></span></button>
-            </FloatingMenu>
-          </div>
-          <div className="topbar-center">
-            <FloatingMenu className="search-menu" align="left" trigger={<div className="global-search"><Search size={16} /><span>Pesquisar em tudo</span><kbd>Ctrl K</kbd></div>}>
-              <div className="floating-search-field"><Search size={17} /><input value={search} onChange={(event) => { setSearch(event.target.value); setActiveNav("Mensagens") }} placeholder="Pesquisar mensagens, pessoas..." autoFocus /></div>
-              <div className="menu-caption">ATALHOS</div>
-              <button className="floating-menu-item"><span className="menu-item-icon"><MessageCircle size={16} /></span><span><strong>Mensagens</strong><small>Procurar em conversas</small></span><kbd>⌘ 1</kbd></button>
-              <button className="floating-menu-item"><span className="menu-item-icon"><Users size={16} /></span><span><strong>Contactos</strong><small>Encontrar pessoas</small></span><kbd>⌘ 2</kbd></button>
-            </FloatingMenu>
-          </div>
-          <div className="topbar-tools">
-            <button className="icon-button" aria-label="Alternar tema" onClick={() => setDark(!dark)}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>
-            <FloatingMenu align="right" className="notification-menu" trigger={<span className="notification-trigger"><Bell size={17} /><i /></span>}>
-              <div className="floating-menu-heading"><strong>Notificações</strong><span>Agora</span></div>
-              <div className="notification-empty"><Bell size={19} /><strong>Estás em dia</strong><span>Não tens notificações novas.</span></div>
-            </FloatingMenu>
-            <FloatingMenu align="right" className="profile-menu" trigger={<span className="profile-avatar">BS</span>}>
-              <div className="profile-menu-card"><div className="profile-avatar large">BS</div><div><strong>Bruno</strong><span>Conta pessoal</span></div></div>
-              <div className="floating-menu-separator" />
-              <button className="floating-menu-item" onClick={() => setActiveNav('Definições')}><span className="menu-item-icon"><Settings2 size={16} /></span><span><strong>Definições</strong><small>Preferências da aplicação</small></span></button>
-              <button className="floating-menu-item"><span className="menu-item-icon"><UserRound size={16} /></span><span><strong>O meu perfil</strong><small>Dados e identidade</small></span></button>
-              <div className="floating-menu-separator" />
-              <button className="floating-menu-item"><span className="menu-item-icon"><LogOut size={16} /></span><span><strong>Terminar sessão</strong></span></button>
-            </FloatingMenu>
-          </div>
-        </div>
-
         <div className="workspace-body">
           <aside className="app-rail">
             <div className="rail-top">
@@ -297,7 +264,7 @@ function App() {
                       <button className={'icon-button ' + (privacyOpen ? 'pressed' : '')} onClick={() => setPrivacyOpen(!privacyOpen)} aria-label="Alternar painel de privacidade"><PanelRight size={18} /></button>
                       <FloatingMenu align="right" className="chat-actions-menu" trigger={<span className="icon-button"><MoreHorizontal size={19} /></span>}>
                         <button className="floating-menu-item" onClick={() => setPinnedIds((current) => current.includes(activeId) ? current.filter((id) => id !== activeId) : [...current, activeId])}><span className="menu-item-icon"><Pin size={16} /></span><span><strong>{pinnedIds.includes(activeId) ? 'Desafixar conversa' : 'Fixar conversa'}</strong><small>Manter no topo da lista</small></span></button>
-                        <button className="floating-menu-item"><span className="menu-item-icon"><Search size={16} /></span><span><strong>Pesquisar nesta conversa</strong></span></button>
+                        <button className="floating-menu-item" onClick={() => { setConversationSearchOpen(true); setMessageSearch("") }}><span className="menu-item-icon"><Search size={16} /></span><span><strong>Pesquisar nesta conversa</strong><small>Encontrar uma mensagem</small></span></button>
                         <div className="floating-menu-separator" />
                         <button className="floating-menu-item"><span className="menu-item-icon"><Info size={16} /></span><span><strong>Detalhes da conversa</strong></span></button>
                         <button className="floating-menu-item" onClick={() => { const isArchived = archivedIds.includes(activeId); setArchivedIds((current) => isArchived ? current.filter((id) => id !== activeId) : [...current, activeId]); setActiveNav(isArchived ? 'Mensagens' : 'Arquivo') }}><span className="menu-item-icon"><Archive size={16} /></span><span><strong>{archivedIds.includes(activeId) ? 'Restaurar conversa' : 'Arquivar conversa'}</strong></span></button>
@@ -305,11 +272,12 @@ function App() {
                     </div>
                   </div>
 
+                  {conversationSearchOpen && <div className="conversation-message-search"><Search size={16} /><input autoFocus value={messageSearch} onChange={(event) => setMessageSearch(event.target.value)} placeholder="Pesquisar mensagens nesta conversa..." /><button type="button" aria-label="Fechar pesquisa" onClick={() => { setConversationSearchOpen(false); setMessageSearch("") }}><X size={16} /></button></div>}
                   <div className="chat-scroll-area" ref={chatScrollRef} onScroll={(event) => { const element = event.currentTarget; stickToBottomRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 100 }}>
                     <div className="chat-date-divider"><span>Hoje</span></div>
                     <div className="message-list">
-                      {activeConversation.messages.length === 0 ? <div className="chat-empty-state"><MessageCircle size={24} /><strong>Esta conversa ainda está vazia</strong><span>Envia a primeira mensagem para começar.</span></div> : <AnimatePresence initial={false}>
-                        {activeConversation.messages.map((message) => (
+                      {visibleMessages.length === 0 ? <div className="chat-empty-state"><MessageCircle size={24} /><strong>Esta conversa ainda está vazia</strong><span>Envia a primeira mensagem para começar.</span></div> : <AnimatePresence initial={false}>
+                        {visibleMessages.map((message) => (
                           <motion.article key={message.id} className={'message-row ' + (message.own ? 'own-message' : '')} initial={{ opacity: 0, y: 10, scale: .99 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: .22, ease: [.22, 1, .36, 1] }}>
                             <div className={'message-avatar avatar-' + (message.initials === 'EU' ? 'self' : message.initials === 'MC' ? '2' : '3')}>{message.initials}</div>
                             <div className="message-content">
