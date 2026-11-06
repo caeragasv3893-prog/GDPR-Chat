@@ -481,7 +481,7 @@ body, button, input, textarea, select { font-family: var(--app-font), "Segoe UI"
   font-weight: 750;
 }
 .workspace-menu > .floating-menu-trigger > svg { color: var(--text-muted); transition: transform .2s ease; }
-.workspace-menu.is-open > summary > svg { transform: rotate(180deg); }
+.workspace-menu.is-open > .floating-menu-trigger > svg { transform: rotate(180deg); }
 .workspace-mark { width: 29px; height: 29px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
 .topbar-center { overflow: visible; }
 .search-menu { width: min(390px, 100%); }
@@ -534,9 +534,9 @@ body, button, input, textarea, select { font-family: var(--app-font), "Segoe UI"
 .profile-menu-card strong { color: var(--text-primary); font-size: 12px; }
 .profile-menu-card span { color: var(--text-muted); font-size: 10px; }
 .profile-avatar.large { width: 38px; height: 38px; font-size: 12px; }
-.new-chat-menu > summary { display: block; }
+.new-chat-menu > .floating-menu-trigger { display: block; }
 .new-chat-menu .floating-menu-popover { width: 245px; }
-.chat-actions-menu > summary { display: block; }
+.chat-actions-menu > .floating-menu-trigger { display: block; }
 .chat-actions-menu .floating-menu-popover { width: 250px; }
 .privacy-panel.floating-privacy-panel {
   position: absolute;
@@ -657,7 +657,7 @@ input:focus, textarea:focus, select:focus {
 .rail-item:hover, .icon-button:hover, .composer-tools button:hover {
   transform: translateY(-2px);
 }
-.floating-menu.is-open > summary {
+.floating-menu.is-open > .floating-menu-trigger {
   color: var(--text-primary);
 }
 .floating-menu-popover {
@@ -769,4 +769,10 @@ input:focus, textarea:focus, select:focus {
 .search-menu.is-open .global-search { border-color: var(--text-muted); background: var(--surface-3); }
 @media (prefers-reduced-motion: reduce) {
   .floating-menu-popover { filter: none !important; }
+}
+
+.floating-menu-trigger {
+  appearance: none;
+  -webkit-appearance: none;
+  line-height: normal;
 }
