@@ -85,7 +85,7 @@ function App() {
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false)
   const [reactionPickerFor, setReactionPickerFor] = useState<number | null>(null)
   const [privacyOpen, setPrivacyOpen] = useState(false)
-  const [dark, setDark] = useState(true)
+  const [dark, setDark] = useState(() => localStorage.getItem('gdpr-chat-theme') === 'dark')
   const [activeNav, setActiveNav] = useState('Mensagens')
   const [maximized, setMaximized] = useState(false)
   const [fontFamily, setFontFamily] = useState(() => localStorage.getItem('gdpr-chat-font') || 'DM Sans')
@@ -104,6 +104,7 @@ function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    localStorage.setItem('gdpr-chat-theme', dark ? 'dark' : 'light')
     window.electronAPI?.isMaximized().then(setMaximized).catch(() => undefined)
   }, [dark])
 
