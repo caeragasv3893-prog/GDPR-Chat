@@ -4,7 +4,7 @@ import {
   Archive, Bell, CheckCheck, ChevronDown, CircleHelp, FileText,
   MessageCircle, MoreHorizontal, Paperclip, PanelRight, Plus, Search, Send,
   Settings2, ShieldCheck, Smile, Sun, Moon, Users, X, Minus, Square,
-  SlidersHorizontal, UserRound, LogOut, Pin, Info, Reply, X as CloseIcon,
+  SlidersHorizontal, UserRound, LogOut, Pin, Info, Reply,
 } from 'lucide-react'
 import './App.css'
 import SettingsPage from './pages/SettingsPage'
@@ -311,7 +311,7 @@ function App() {
 
                   <div className="composer-wrap">
                     <form className="message-composer" onSubmit={sendMessage}>
-                      {replyTo && <div className="reply-composer-preview"><div><Reply size={13} /><span>A responder a <strong>{replyTo.author}</strong><small>{replyTo.text}</small></span></div><button type="button" aria-label="Cancelar resposta" onClick={() => setReplyTo(null)}><CloseIcon size={15} /></button></div>}
+                      {replyTo && <div className="reply-composer-preview"><div><Reply size={13} /><span>A responder a <strong>{replyTo.author}</strong><small>{replyTo.text}</small></span></div><button type="button" aria-label="Cancelar resposta" onClick={() => setReplyTo(null)}><X size={15} /></button></div>}
                       <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder={'Enviar mensagem a ' + activeConversation.name + '...'} rows={1} />
                       <div className="composer-toolbar">
                         <div className="composer-tools">
