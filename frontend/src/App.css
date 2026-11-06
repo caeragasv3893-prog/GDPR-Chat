@@ -1241,3 +1241,17 @@ select:focus {
   border-color: var(--border);
   box-shadow: var(--shadow);
 }
+
+
+/* Fix the textarea's native focus frame without removing composer focus feedback */
+.message-composer textarea:focus,
+.message-composer textarea:focus-visible {
+  outline: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.message-composer:focus-within {
+  border-color: #777982;
+  box-shadow: 0 0 0 3px rgba(150,150,160,.09), var(--shadow);
+}
