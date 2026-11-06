@@ -293,16 +293,16 @@ function App() {
                             <div className={'message-avatar avatar-' + (message.initials === 'EU' ? 'self' : message.initials === 'MC' ? '2' : '3')}>{message.initials}</div>
                             <div className="message-content">
                               <div className="message-meta"><strong>{message.author}</strong><time>{message.time}</time></div>
-                              {message.replyTo && <div className="message-reply-preview"><Reply size={12} /><span><strong>{message.replyTo.author}</strong>{message.replyTo.text}</span></div>}
+                              <AnimatePresence initial={false}>{message.replyTo && <motion.div className="message-reply-preview" initial={{ opacity: 0, height: 0, y: 7 }} animate={{ opacity: 1, height: 'auto', y: 0 }} exit={{ opacity: 0, height: 0, y: -5 }} transition={{ duration: .24, ease: [.22, 1, .36, 1] }}><Reply size={13} /><span><strong>{message.replyTo.author}</strong><span>{message.replyTo.text}</span></span></motion.div>}</AnimatePresence>
                               <p>{message.text}</p>
-                              {message.reactions && message.reactions.length > 0 && <div className="message-reactions">{message.reactions.map((emoji) => <button type="button" key={emoji} onClick={() => setReactionPickerFor(message.id)}>{emoji}<span>1</span></button>)}</div>}
+                              <AnimatePresence initial={false}>{message.reactions && message.reactions.length > 0 && <motion.div className="message-reactions" initial={{ opacity: 0, height: 0, y: 5 }} animate={{ opacity: 1, height: 'auto', y: 0 }} exit={{ opacity: 0, height: 0, y: -4 }} transition={{ duration: .2, ease: [.22, 1, .36, 1] }}>{message.reactions.map((emoji, index) => <motion.button type="button" key={emoji} layout initial={{ opacity: 0, scale: .65, y: 5 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .7 }} transition={{ type: 'spring', stiffness: 520, damping: 27, delay: index * .025 }} whileHover={{ y: -2, scale: 1.06 }} whileTap={{ scale: .92 }} onClick={() => setReactionPickerFor(message.id)}>{emoji}<span>1</span></motion.button>)}</motion.div>}</AnimatePresence>
                             </div>
                             <div className="message-actions">
                               <button type="button" aria-label="Responder à mensagem" title="Responder" onClick={() => { setReplyTo(message); setEmojiPickerOpen(false) }}><Reply size={14} /></button>
                               <button type="button" aria-label="Adicionar reação" title="Adicionar reação" onClick={() => { setReactionPickerFor(reactionPickerFor === message.id ? null : message.id); setEmojiPickerOpen(false) }}><Smile size={14} /></button>
                             </div>
                             {message.own && <CheckCheck className="message-read" size={14} />}
-                            {reactionPickerFor === message.id && <div className="message-emoji-picker">{emojiChoices.map((emoji) => <button type="button" key={emoji} onClick={() => insertEmoji(emoji)}>{emoji}</button>)}</div>}
+                            <AnimatePresence>{reactionPickerFor === message.id && <motion.div className="message-emoji-picker" initial={{ opacity: 0, scale: .72, y: 12, clipPath: 'circle(0% at 88% 100%)' }} animate={{ opacity: 1, scale: 1, y: 0, clipPath: 'circle(150% at 88% 100%)' }} exit={{ opacity: 0, scale: .92, y: 5, clipPath: 'circle(0% at 88% 100%)' }} transition={{ opacity: { duration: .14 }, scale: { type: 'spring', stiffness: 430, damping: 28 }, y: { type: 'spring', stiffness: 430, damping: 30 }, clipPath: { duration: .34, ease: [.22, 1, .36, 1] } }}>{emojiChoices.map((emoji, index) => <motion.button type="button" key={emoji} initial={{ opacity: 0, scale: .5 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: .035 + index * .012, type: 'spring', stiffness: 520, damping: 24 }} whileHover={{ scale: 1.2, y: -3, rotate: index % 2 ? 7 : -7 }} whileTap={{ scale: .82 }} onClick={() => insertEmoji(emoji)}>{emoji}</motion.button>)}</motion.div>}</AnimatePresence>
                           </motion.article>
                         ))}
                       </AnimatePresence>}
@@ -311,7 +311,7 @@ function App() {
 
                   <div className="composer-wrap">
                     <form className="message-composer" onSubmit={sendMessage}>
-                      {replyTo && <div className="reply-composer-preview"><div><Reply size={13} /><span>A responder a <strong>{replyTo.author}</strong><small>{replyTo.text}</small></span></div><button type="button" aria-label="Cancelar resposta" onClick={() => setReplyTo(null)}><X size={15} /></button></div>}
+                      <AnimatePresence initial={false}>{replyTo && <motion.div className="reply-composer-preview" initial={{ opacity: 0, height: 0, y: 12, scale: .985 }} animate={{ opacity: 1, height: 'auto', y: 0, scale: 1 }} exit={{ opacity: 0, height: 0, y: 7, scale: .99 }} transition={{ type: 'spring', stiffness: 430, damping: 34 }}><div><Reply size={15} /><span>A responder a <strong>{replyTo.author}</strong><small>{replyTo.text}</small></span></div><button type="button" aria-label="Cancelar resposta" onClick={() => setReplyTo(null)}><X size={15} /></button></motion.div>}</AnimatePresence>
                       <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder={'Enviar mensagem a ' + activeConversation.name + '...'} rows={1} />
                       <div className="composer-toolbar">
                         <div className="composer-tools">
@@ -321,7 +321,7 @@ function App() {
                         </div>
                         <button className="send-button" type="submit" disabled={!draft.trim()} aria-label="Enviar mensagem"><Send size={16} /></button>
                       </div>
-                      {emojiPickerOpen && <div className="composer-emoji-picker">{emojiChoices.map((emoji) => <button type="button" key={emoji} onClick={() => insertEmoji(emoji)}>{emoji}</button>)}</div>}
+                      <AnimatePresence>{emojiPickerOpen && <motion.div className="composer-emoji-picker" initial={{ opacity: 0, scale: .72, y: 14, clipPath: 'circle(0% at 8% 100%)' }} animate={{ opacity: 1, scale: 1, y: 0, clipPath: 'circle(150% at 8% 100%)' }} exit={{ opacity: 0, scale: .93, y: 7, clipPath: 'circle(0% at 8% 100%)' }} transition={{ opacity: { duration: .14 }, scale: { type: 'spring', stiffness: 430, damping: 28 }, y: { type: 'spring', stiffness: 430, damping: 30 }, clipPath: { duration: .34, ease: [.22, 1, .36, 1] } }}>{emojiChoices.map((emoji, index) => <motion.button type="button" key={emoji} initial={{ opacity: 0, scale: .5 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: .035 + index * .012, type: 'spring', stiffness: 520, damping: 24 }} whileHover={{ scale: 1.2, y: -3, rotate: index % 2 ? 7 : -7 }} whileTap={{ scale: .82 }} onClick={() => insertEmoji(emoji)}>{emoji}</motion.button>)}</motion.div>}</AnimatePresence>
                     </form>
                   </div>
 
