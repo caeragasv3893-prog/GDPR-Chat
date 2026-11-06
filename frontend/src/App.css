@@ -464,13 +464,8 @@ body, button, input, textarea, select { font-family: var(--app-font), "Segoe UI"
   background: var(--surface-1);
   box-shadow: 0 22px 70px rgba(0,0,0,.28), 0 3px 12px rgba(0,0,0,.12);
   transform-origin: top left;
-  animation: floating-menu-in .18s cubic-bezier(.2,.8,.2,1) both;
 }
 .floating-menu-right .floating-menu-popover { left: auto; right: 0; transform-origin: top right; }
-@keyframes floating-menu-in {
-  from { opacity: 0; transform: translateY(-6px) scale(.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
 .workspace-menu > .floating-menu-trigger {
   display: inline-flex;
   align-items: center;
@@ -572,7 +567,6 @@ body, button, input, textarea, select { font-family: var(--app-font), "Segoe UI"
   .workspace-topbar { padding-inline: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .floating-menu-popover { animation: none !important; }
 }
 
 
@@ -661,24 +655,10 @@ input:focus, textarea:focus, select:focus {
   color: var(--text-primary);
 }
 .floating-menu-popover {
-  animation: menu-spring-in 220ms var(--motion-ease) both;
   transform-origin: var(--menu-origin, top left);
-}
-@keyframes menu-spring-in {
-  0% { opacity: 0; transform: translateY(-7px) scale(.965); filter: blur(2px); }
-  70% { opacity: 1; transform: translateY(1px) scale(1.005); filter: blur(0); }
-  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
 }
 .floating-menu-item {
   animation: menu-item-in 180ms var(--motion-ease) both;
-}
-.floating-menu-item:nth-child(2) { animation-delay: 15ms; }
-.floating-menu-item:nth-child(3) { animation-delay: 28ms; }
-.floating-menu-item:nth-child(4) { animation-delay: 41ms; }
-.floating-menu-item:nth-child(5) { animation-delay: 54ms; }
-@keyframes menu-item-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 .conversation-item.active {
   animation: selection-settle 220ms var(--motion-ease);
@@ -752,7 +732,7 @@ input:focus, textarea:focus, select:focus {
   overflow: hidden;
   transform-origin: top left;
   backface-visibility: hidden;
-  will-change: transform, opacity, border-radius, filter;
+  will-change: transform, opacity;
   box-shadow:
     0 28px 80px rgba(0,0,0,.32),
     0 8px 24px rgba(0,0,0,.16),
