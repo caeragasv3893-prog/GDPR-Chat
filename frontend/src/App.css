@@ -1298,3 +1298,118 @@ select:focus {
   background: var(--surface-hover);
   color: var(--text-primary);
 }
+
+
+/* Rich dark theme: layered blue-violet surfaces with restrained accent colors */
+:root[data-theme='dark'] {
+  --app-bg: #171923;
+  --surface-1: #1e2230;
+  --surface-2: #252b3a;
+  --surface-3: #2d3547;
+  --surface-hover: #354158;
+  --border: #343d52;
+  --border-soft: #2a3244;
+  --text-primary: #f3f4fb;
+  --text-secondary: #c4cbe0;
+  --text-muted: #8994ad;
+  --success: #55d6b0;
+  --warning: #f3bd68;
+  --shadow: 0 18px 60px rgba(0,0,0,.3);
+  --accent: #a78bfa;
+  --accent-strong: #8b6cf0;
+  --accent-soft: rgba(167,139,250,.15);
+  --accent-border: rgba(167,139,250,.34);
+}
+
+:root[data-theme='dark'] .brand-mark {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: #c4b5fd;
+}
+:root[data-theme='dark'] .rail-item.selected {
+  background: linear-gradient(135deg, rgba(139,108,240,.22), rgba(92,120,220,.13));
+  color: #c4b5fd;
+}
+:root[data-theme='dark'] .rail-item.selected::before {
+  background: linear-gradient(180deg, #b49aff, #7c9cff);
+}
+:root[data-theme='dark'] .conversation-item.active {
+  border-color: rgba(167,139,250,.25);
+  background: linear-gradient(110deg, rgba(139,108,240,.16), rgba(92,120,220,.07));
+}
+:root[data-theme='dark'] .conversation-item.active .conversation-line strong {
+  color: #d8ccff;
+}
+:root[data-theme='dark'] .new-chat-button:hover,
+:root[data-theme='dark'] .icon-button:hover,
+:root[data-theme='dark'] .icon-button.pressed {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: #d2c5ff;
+}
+:root[data-theme='dark'] .global-search:focus-within,
+:root[data-theme='dark'] .conversation-search:focus-within {
+  border-color: rgba(167,139,250,.62);
+  box-shadow: 0 0 0 3px rgba(167,139,250,.11);
+}
+:root[data-theme='dark'] .send-button {
+  background: linear-gradient(135deg, #b49aff, #8b83f6);
+  color: #171525;
+  box-shadow: 0 4px 16px rgba(139,108,240,.22);
+}
+:root[data-theme='dark'] .send-button:not(:disabled):hover {
+  background: linear-gradient(135deg, #c5b3ff, #9b96ff);
+  box-shadow: 0 6px 20px rgba(139,108,240,.32);
+}
+:root[data-theme='dark'] .message-composer:focus-within {
+  border-color: rgba(167,139,250,.52);
+  box-shadow: 0 0 0 3px rgba(167,139,250,.1), var(--shadow);
+}
+:root[data-theme='dark'] .message-reply-preview,
+:root[data-theme='dark'] .reply-composer-preview {
+  border-left-color: #a78bfa;
+  background: rgba(139,108,240,.09);
+}
+:root[data-theme='dark'] .message-reactions button.reacted-by-me {
+  border-color: rgba(167,139,250,.58);
+  background: rgba(139,108,240,.2);
+  color: #e0d7ff;
+}
+:root[data-theme='dark'] .unread-count {
+  background: #a78bfa;
+  color: #191526;
+}
+:root[data-theme='dark'] .presence-dot {
+  background: #55d6b0;
+  box-shadow: 0 0 0 2px rgba(85,214,176,.12);
+}
+:root[data-theme='dark'] .secure-indicator svg,
+:root[data-theme='dark'] .composer-footnote svg {
+  color: #55d6b0;
+}
+:root[data-theme='dark'] .window-actions .window-close:hover {
+  background: #e45d73;
+  color: #fff;
+}
+:root[data-theme='dark'] .profile-avatar,
+:root[data-theme='dark'] .rail-user {
+  background: linear-gradient(145deg, #6655a8, #394f83);
+  color: #f6f2ff;
+}
+:root[data-theme='dark'] .conversation-avatar {
+  background: linear-gradient(145deg, #485b83, #34405d);
+  border-color: rgba(160,178,230,.2);
+  color: #e5edff;
+}
+:root[data-theme='dark'] .conversation-avatar.avatar-2 {
+  background: linear-gradient(145deg, #795b88, #4e3e68);
+}
+:root[data-theme='dark'] .conversation-avatar.avatar-3 {
+  background: linear-gradient(145deg, #397c79, #285653);
+}
+:root[data-theme='dark'] .conversation-avatar.avatar-4 {
+  background: linear-gradient(145deg, #986b4d, #624936);
+}
+:root[data-theme='dark'] .conversation-avatar.avatar-self {
+  background: linear-gradient(145deg, #6655a8, #394f83);
+}
