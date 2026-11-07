@@ -1413,3 +1413,174 @@ select:focus {
 :root[data-theme='dark'] .conversation-avatar.avatar-self {
   background: linear-gradient(145deg, #6655a8, #394f83);
 }
+
+
+/* Unified teal identity for both themes */
+:root[data-theme='dark'] {
+  --app-bg: #151d22;
+  --surface-1: #1c282f;
+  --surface-2: #24343c;
+  --surface-3: #2c414a;
+  --surface-hover: #35515a;
+  --border: #354c55;
+  --border-soft: #2b3e47;
+  --text-primary: #f1f7f7;
+  --text-secondary: #c3d4d7;
+  --text-muted: #8da5aa;
+  --success: #55d6b0;
+  --warning: #efbd70;
+  --accent: #48c7b5;
+  --accent-strong: #21a99b;
+  --accent-soft: rgba(72,199,181,.15);
+  --accent-border: rgba(72,199,181,.36);
+}
+:root[data-theme='light'] {
+  --app-bg: #eef4f3;
+  --surface-1: #ffffff;
+  --surface-2: #f4f8f7;
+  --surface-3: #e8f1ef;
+  --surface-hover: #dcebe8;
+  --border: #d5e4e1;
+  --border-soft: #e5eeec;
+  --text-primary: #1b2b2d;
+  --text-secondary: #4c6263;
+  --text-muted: #829596;
+  --success: #168b72;
+  --warning: #a66b24;
+  --accent: #168f83;
+  --accent-strong: #08786f;
+  --accent-soft: rgba(22,143,131,.10);
+  --accent-border: rgba(22,143,131,.28);
+  --shadow: 0 18px 60px rgba(27,61,58,.10);
+}
+
+/* Active navigation, selected conversations and interactive focus */
+:root[data-theme='dark'] .brand-mark,
+:root[data-theme='light'] .brand-mark {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+:root[data-theme='dark'] .rail-item.selected,
+:root[data-theme='light'] .rail-item.selected {
+  background: linear-gradient(135deg, var(--accent-soft), rgba(72,199,181,.045));
+  color: var(--accent);
+}
+:root[data-theme='dark'] .rail-item.selected::before,
+:root[data-theme='light'] .rail-item.selected::before {
+  background: linear-gradient(180deg, #55d6c4, #168f83);
+}
+:root[data-theme='dark'] .conversation-item.active,
+:root[data-theme='light'] .conversation-item.active {
+  border-color: var(--accent-border);
+  background: linear-gradient(110deg, var(--accent-soft), transparent 92%);
+}
+:root[data-theme='dark'] .conversation-item.active .conversation-line strong,
+:root[data-theme='light'] .conversation-item.active .conversation-line strong {
+  color: var(--accent);
+}
+:root[data-theme='dark'] .new-chat-button:hover,
+:root[data-theme='dark'] .icon-button:hover,
+:root[data-theme='dark'] .icon-button.pressed,
+:root[data-theme='light'] .new-chat-button:hover,
+:root[data-theme='light'] .icon-button:hover,
+:root[data-theme='light'] .icon-button.pressed {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+:root[data-theme='dark'] .global-search:focus-within,
+:root[data-theme='dark'] .conversation-search:focus-within,
+:root[data-theme='light'] .global-search:focus-within,
+:root[data-theme='light'] .conversation-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+:root[data-theme='dark'] .send-button,
+:root[data-theme='light'] .send-button {
+  background: linear-gradient(135deg, #55d6c4, #168f83);
+  color: #082522;
+  box-shadow: 0 4px 16px rgba(22,143,131,.2);
+}
+:root[data-theme='dark'] .send-button:not(:disabled):hover,
+:root[data-theme='light'] .send-button:not(:disabled):hover {
+  background: linear-gradient(135deg, #75e4d3, #20a99a);
+  box-shadow: 0 6px 20px rgba(22,143,131,.28);
+}
+:root[data-theme='dark'] .message-composer:focus-within,
+:root[data-theme='light'] .message-composer:focus-within {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow);
+}
+:root[data-theme='dark'] .message-reply-preview,
+:root[data-theme='dark'] .reply-composer-preview,
+:root[data-theme='light'] .message-reply-preview,
+:root[data-theme='light'] .reply-composer-preview {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+:root[data-theme='dark'] .message-reactions button.reacted-by-me,
+:root[data-theme='light'] .message-reactions button.reacted-by-me {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+:root[data-theme='dark'] .unread-count,
+:root[data-theme='light'] .unread-count {
+  background: var(--accent);
+  color: #082522;
+}
+:root[data-theme='dark'] .profile-avatar,
+:root[data-theme='dark'] .rail-user {
+  background: linear-gradient(145deg, #247f78, #28556a);
+  color: #efffff;
+}
+:root[data-theme='light'] .profile-avatar,
+:root[data-theme='light'] .rail-user {
+  background: linear-gradient(145deg, #8dd9ce, #4d9d99);
+  color: #123b39;
+}
+:root[data-theme='dark'] .conversation-avatar {
+  background: linear-gradient(145deg, #426c78, #304c5a);
+  border-color: rgba(150,211,207,.2);
+  color: #e5fbf8;
+}
+:root[data-theme='dark'] .conversation-avatar.avatar-2 {
+  background: linear-gradient(145deg, #547b88, #385764);
+}
+:root[data-theme='dark'] .conversation-avatar.avatar-3 {
+  background: linear-gradient(145deg, #397c70, #28594f);
+}
+:root[data-theme='dark'] .conversation-avatar.avatar-4 {
+  background: linear-gradient(145deg, #8b7652, #5c503b);
+}
+:root[data-theme='dark'] .conversation-avatar.avatar-self {
+  background: linear-gradient(145deg, #247f78, #28556a);
+}
+:root[data-theme='light'] .conversation-avatar {
+  background: linear-gradient(145deg, #d2e9e5, #b9d8d5);
+  border-color: rgba(35,112,105,.13);
+  color: #245b57;
+}
+:root[data-theme='light'] .conversation-avatar.avatar-2 {
+  background: linear-gradient(145deg, #d8e4ee, #b8cbdc);
+  color: #38566f;
+}
+:root[data-theme='light'] .conversation-avatar.avatar-3 {
+  background: linear-gradient(145deg, #c9e8dc, #a9d6c5);
+  color: #28634e;
+}
+:root[data-theme='light'] .conversation-avatar.avatar-4 {
+  background: linear-gradient(145deg, #f0dfc8, #dfc6a6);
+  color: #765331;
+}
+:root[data-theme='light'] .conversation-avatar.avatar-self {
+  background: linear-gradient(145deg, #8dd9ce, #4d9d99);
+  color: #123b39;
+}
+:root[data-theme='dark'] .secure-indicator svg,
+:root[data-theme='dark'] .composer-footnote svg,
+:root[data-theme='light'] .secure-indicator svg,
+:root[data-theme='light'] .composer-footnote svg {
+  color: var(--success);
+}
