@@ -1,4 +1,4 @@
-const { app, BrowserWindow } = require('electron')
+const { app, BrowserWindow, ipcMain } = require('electron')
 const path = require('node:path')
 
 const isDevelopment = !app.isPackaged
@@ -10,6 +10,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     show: false,
+    frame: false,
     backgroundColor: '#313338',
     autoHideMenuBar: true,
     webPreferences: {
@@ -29,6 +30,25 @@ function createWindow() {
     window.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
   }
 }
+
+ipcMain.on('window:minimize', (event) => {
+  BrowserWindow.fromWebContents(event.sender)?.minimize()
+})
+
+ipcMain.on('window:toggle-maximize', (event) => {
+  const window = BrowserWindow.fromWebContents(event.sender)
+  if (!window) return
+  if (window.isMaximized()) window.unmaximize()
+  else window.maximize()
+})
+
+ipcMain.handle('window:is-maximized', (event) => {
+  return BrowserWindow.fromWebContents(event.sender)?.isMaximized() ?? false
+})
+
+ipcMain.on('window:close', (event) => {
+  BrowserWindow.fromWebContents(event.sender)?.close()
+})
 
 app.whenReady().then(() => {
   createWindow()
