@@ -1,7 +1,10 @@
 const { app, BrowserWindow, ipcMain } = require('electron')
 const path = require('node:path')
+const net = require('node:net')
+const { createInterface } = require('node:readline')
 
 const isDevelopment = !app.isPackaged
+const chatSockets = new Map()
 
 function createWindow() {
   const window = new BrowserWindow({
@@ -22,6 +25,8 @@ function createWindow() {
   })
 
   window.once('ready-to-show', () => window.show())
+  const contentsId = window.webContents.id
+  window.on('closed', () => chatSockets.get(contentsId)?.destroy())
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
   if (isDevelopment) {
@@ -30,6 +35,44 @@ function createWindow() {
     window.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
   }
 }
+
+ipcMain.handle('chat:connect', (event) => {
+  const contents = event.sender
+  const id = contents.id
+  const existing = chatSockets.get(id)
+  if (existing) {
+    if (!existing.pending && existing.writable) contents.send('chat:status', 'Ligado')
+    return
+  }
+
+  const socket = net.createConnection({ host: '127.0.0.1', port: 12340 })
+  chatSockets.set(id, socket)
+  socket.setEncoding('utf8')
+  const messages = createInterface({ input: socket, crlfDelay: Infinity })
+
+  function notify(channel, value) {
+    if (!contents.isDestroyed()) contents.send(channel, value)
+  }
+
+  socket.once('connect', () => notify('chat:status', 'Ligado'))
+  messages.on('line', (text) => notify('chat:message', text))
+  messages.on('error', () => socket.destroy())
+  socket.once('close', () => {
+    messages.close()
+    chatSockets.delete(id)
+    notify('chat:status', 'Desligado')
+  })
+})
+
+ipcMain.handle('chat:send', (event, text) => {
+  const socket = chatSockets.get(event.sender.id)
+  if (!socket?.writable || socket.pending || typeof text !== 'string'
+      || !text.trim() || /[\r\n]/.test(text) || text === 'exit') return false
+
+  return new Promise((resolve) => {
+    socket.write(text + '\n', (error) => resolve(!error))
+  })
+})
 
 ipcMain.on('window:minimize', (event) => {
   BrowserWindow.fromWebContents(event.sender)?.minimize()

@@ -1,6 +1,8 @@
 ﻿import socket
 import threading
 
+from detection import detect_email, detect_ip, detect_phone
+
 HOST = "127.0.0.1"
 PORTA = 12340
 clientes = []
@@ -17,6 +19,21 @@ def atender_cliente(cliente, endereco):
                 mensagem = linha.decode("utf-8").rstrip("\r\n")
                 if mensagem == "exit":
                     break
+
+                motivo = ""
+                if detect_email(mensagem):
+                    motivo = "um e-mail"
+                elif detect_phone(mensagem):
+                    motivo = "um número de telefone"
+                elif detect_ip(mensagem):
+                    motivo = "um endereço IP"
+
+                if motivo:
+                    print(f"Mensagem bloqueada: contém {motivo}.", flush=True)
+                    aviso = f"A tua mensagem foi bloqueada porque contém {motivo}.\n"
+                    with cadeado:
+                        cliente.sendall(aviso.encode("utf-8"))
+                    continue
 
                 # O cadeado protege a lista e impede envios ao mesmo tempo.
                 with cadeado:
@@ -41,6 +58,7 @@ with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as servidor:
     servidor.bind((HOST, PORTA))
     servidor.listen()
     print(f"Servidor ligado em {HOST}:{PORTA}", flush=True)
+    
 
     try:
         # 2. Aceitar ligações. Cada cliente fica com a sua thread.

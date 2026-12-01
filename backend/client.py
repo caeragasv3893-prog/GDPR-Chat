@@ -9,7 +9,7 @@ def receber_mensagens(cliente):
     try:
         with cliente.makefile("r", encoding="utf-8") as mensagens:
             for mensagem in mensagens:
-                print(mensagem, end="", flush=True)
+                print("\nChat >", mensagem, end="", flush=True)
     except OSError:
         print("A ligação foi interrompida.")
 
@@ -18,7 +18,7 @@ try:
     # 1. Criar o socket TCP e ligar ao servidor.
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as cliente:
         cliente.connect((HOST, PORTA))
-        print("Ligado ao servidor. Escreve exit para sair.", flush=True)
+        print("\nLigado ao servidor. Escreve exit para sair.\n", flush=True)
 
         # 2. Receber mensagens enquanto o utilizador escreve.
         thread = threading.Thread(
@@ -28,7 +28,7 @@ try:
 
         # 3. Enviar uma linha de texto de cada vez.
         while thread.is_alive():
-            mensagem = input("> ")
+            mensagem = input("Tu   > ")
             if not thread.is_alive():
                 break
             cliente.sendall((mensagem + "\n").encode("utf-8"))

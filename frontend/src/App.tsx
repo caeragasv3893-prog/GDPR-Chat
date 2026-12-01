@@ -25,11 +25,22 @@ declare global {
       toggleMaximize: () => void
       close: () => void
       isMaximized: () => Promise<boolean>
+      connectChat: () => Promise<void>
+      sendChat: (text: string) => Promise<boolean>
+      onChatStatus: (callback: (status: string) => void) => () => void
+      onChatMessage: (callback: (text: string) => void) => () => void
     }
   }
 }
 
+const generalChatId = 0
+let nextChatMessageId = 0
+
 const initialConversations: Conversation[] = [
+  {
+    id: generalChatId, name: 'Chat geral', initials: 'CG',
+    detail: 'Servidor local', time: '', preview: '', group: true, messages: [],
+  },
   {
     id: 1, name: 'Equipa de projeto', initials: 'EP', detail: 'Grupo · 4 membros',
     time: '14:32', preview: 'Já terminei a primeira versão.', unread: 2, group: true,
@@ -74,7 +85,9 @@ const navigation = [
 
 function App() {
   const [conversations, setConversations] = useState(initialConversations)
-  const [activeId, setActiveId] = useState(1)
+  const [activeId, setActiveId] = useState(generalChatId)
+  const [chatStatus, setChatStatus] = useState('Desligado')
+  const [chatError, setChatError] = useState('')
   const [archivedIds, setArchivedIds] = useState<number[]>([])
   const [pinnedIds, setPinnedIds] = useState<number[]>([])
   const [search, setSearch] = useState('')
@@ -103,6 +116,27 @@ function App() {
   )
 
   useEffect(() => {
+    const api = window.electronAPI
+    if (!api) return
+
+    const stopStatus = api.onChatStatus(setChatStatus)
+    const stopMessages = api.onChatMessage((text) => {
+      const message: Message = {
+        id: ++nextChatMessageId, author: 'Chat', initials: 'CG', text,
+        time: new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }),
+      }
+      setConversations((current) => current.map((item) => item.id === generalChatId
+        ? { ...item, preview: text, time: 'Agora', messages: [...item.messages, message] }
+        : item))
+    })
+    api.connectChat().catch(() => setChatStatus('Desligado'))
+    return () => {
+      stopStatus()
+      stopMessages()
+    }
+  }, [])
+
+  useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     localStorage.setItem('gdpr-chat-theme', dark ? 'dark' : 'light')
     window.electronAPI?.isMaximized().then(setMaximized).catch(() => undefined)
@@ -121,12 +155,24 @@ function App() {
     previousActiveIdRef.current = activeId
   }, [activeId, activeConversation.messages.length])
 
-  const sendMessage = (event: FormEvent<HTMLFormElement>) => {
+  const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const text = draft.trim()
+    let text = draft.trim()
     if (!text) return
+    if (activeId === generalChatId) {
+      setChatError('')
+      text = text.replace(/[\r\n]+/g, ' ')
+      if (text === 'exit') {
+        setChatError('Para sair do chat, fecha a janela.')
+        return
+      }
+      if (!await window.electronAPI?.sendChat(text).catch(() => false)) {
+        setChatError('Liga-te ao servidor para enviar mensagens.')
+        return
+      }
+    }
     const newMessage: Message = {
-      id: Date.now(), author: 'Tu', initials: 'EU',
+      id: activeId === generalChatId ? ++nextChatMessageId : Date.now(), author: 'Tu', initials: 'EU',
       time: new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }),
       text, own: true,
       ...(replyTo ? { replyTo: { author: replyTo.author, text: replyTo.text } } : {}),
@@ -136,7 +182,7 @@ function App() {
         ? { ...item, preview: text, time: 'Agora', messages: [...item.messages, newMessage] }
         : item,
     ))
-    setDraft('')
+    setDraft((current) => current === draft ? '' : current)
     setReplyTo(null)
     setEmojiPickerOpen(false)
   }
@@ -300,6 +346,17 @@ function App() {
                   </div>
 
                   <div className="composer-wrap">
+                    {activeId === generalChatId && (
+                      <div>
+                        <span role="status">{window.electronAPI ? chatError || chatStatus : 'Abre a aplicação Electron para te ligares ao servidor.'}</span>
+                        {window.electronAPI && chatStatus === 'Desligado' && (
+                          <button type="button" onClick={() => {
+                            setChatError('')
+                            window.electronAPI?.connectChat().catch(() => setChatStatus('Desligado'))
+                          }}>Ligar ao servidor</button>
+                        )}
+                      </div>
+                    )}
                     <form className="message-composer" onSubmit={sendMessage}>
                       <AnimatePresence initial={false}>{replyTo && <motion.div className="reply-composer-preview" initial={{ opacity: 0, height: 0, y: 12, scale: .985 }} animate={{ opacity: 1, height: 'auto', y: 0, scale: 1 }} exit={{ opacity: 0, height: 0, y: 7, scale: .99 }} transition={{ type: 'spring', stiffness: 430, damping: 34 }}><div><Reply size={15} /><span>A responder a <strong>{replyTo.author}</strong><small>{replyTo.text}</small></span></div><button type="button" aria-label="Cancelar resposta" onClick={() => setReplyTo(null)}><X size={15} /></button></motion.div>}</AnimatePresence>
                       <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder={'Enviar mensagem a ' + activeConversation.name + '...'} rows={1} />
