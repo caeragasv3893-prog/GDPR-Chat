@@ -38,41 +38,9 @@ let nextChatMessageId = 0
 
 const initialConversations: Conversation[] = [
   {
-    id: generalChatId, name: 'Chat geral', initials: 'CG',
+    id: generalChatId, name: 'ChatCMD', initials: 'CG',
     detail: 'Servidor local', time: '', preview: '', group: true, messages: [],
-  },
-  {
-    id: 1, name: 'Equipa de projeto', initials: 'EP', detail: 'Grupo · 4 membros',
-    time: '14:32', preview: 'Já terminei a primeira versão.', unread: 2, group: true,
-    messages: [
-      { id: 1, author: 'Marta Costa', initials: 'MC', time: '14:18', text: 'Consegui organizar a estrutura inicial do projeto. Podemos rever a parte das mensagens?' },
-      { id: 2, author: 'Tiago Martins', initials: 'TM', time: '14:21', text: 'Sim. Também estive a ver como vamos apresentar os alertas de privacidade.' },
-      { id: 3, author: 'Tu', initials: 'EU', time: '14:25', text: 'A ideia é que sejam claros, mas sem interromper constantemente a conversa.', own: true },
-      { id: 4, author: 'Marta Costa', initials: 'MC', time: '14:32', text: 'Já terminei a primeira versão. Está pronta para analisarmos.' },
-    ],
-  },
-  {
-    id: 2, name: 'Marta Costa', initials: 'MC', detail: 'Disponível', time: '13:56',
-    preview: 'Envio-te os apontamentos daqui a pouco.', online: true,
-    messages: [
-      { id: 1, author: 'Marta Costa', initials: 'MC', time: '13:48', text: 'Já tenho os apontamentos da reunião.' },
-      { id: 2, author: 'Tu', initials: 'EU', time: '13:52', text: 'Ótimo. Podes partilhar aqui quando estiverem prontos?', own: true },
-      { id: 3, author: 'Marta Costa', initials: 'MC', time: '13:56', text: 'Envio-te os apontamentos daqui a pouco.' },
-    ],
-  },
-  {
-    id: 3, name: 'Tiago Martins', initials: 'TM', detail: 'Visto há 12 min', time: '12:41',
-    preview: 'Faz sentido. Vamos por aí.',
-    messages: [
-      { id: 1, author: 'Tu', initials: 'EU', time: '12:37', text: 'Podemos separar a deteção da decisão de bloqueio.', own: true },
-      { id: 2, author: 'Tiago Martins', initials: 'TM', time: '12:41', text: 'Faz sentido. Vamos por aí.' },
-    ],
-  },
-  {
-    id: 4, name: 'Notas e referências', initials: 'NR', detail: 'Só tu', time: 'Ontem',
-    preview: 'Documento de requisitos atualizado.',
-    messages: [{ id: 1, author: 'Tu', initials: 'EU', time: 'Ontem', text: 'Documento de requisitos atualizado.', own: true }],
-  },
+  }
 ]
 
 const emojiChoices = ['😀', '😂', '🥹', '😍', '🤔', '😎', '😭', '😮', '👍', '👎', '❤️', '🔥', '🎉', '👏', '🙏', '💯', '✅', '👀', '🚀', '✨']
