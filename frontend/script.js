@@ -87,6 +87,7 @@ async function request(route, body = {}, keepalive = false) {
 function status(text, online = false) {
   ui["connection-status"].textContent = text;
   ui["status-dot"].classList.toggle("online", online);
+  $("sidebar-connection").classList.toggle("online", online);
   ui.reconnect.hidden = online || connecting;
   updateSend();
 }
@@ -248,6 +249,12 @@ function addMessage(text, own = false, quote = null) {
   // Limite local de histórico para sessões longas.
   if (messages.length > 1000) messages.shift().node.remove();
   ui.preview.textContent = text;
+  if (!reduceMotion()) {
+    ui.preview.classList.remove("preview-in");
+    // Restart only on a real message, not on polling or hover.
+    void ui.preview.offsetWidth;
+    ui.preview.classList.add("preview-in");
+  }
   ui["message-count"].textContent = messages.length;
   filterMessages();
   if (follow) scroll.scrollTop = scroll.scrollHeight;
@@ -486,6 +493,8 @@ function syncNavigation() {
   ui["nav-settings"].classList.toggle("active", settings);
   ui["nav-settings"].setAttribute("aria-pressed", String(settings));
   ui.channel.classList.toggle("active", !settings);
+  if (settings) ui.channel.removeAttribute("aria-current");
+  else ui.channel.setAttribute("aria-current", "page");
 }
 function showSettings(show) {
   closeMessageMenu();
@@ -571,6 +580,7 @@ function theme(value) {
     button.setAttribute("aria-pressed", String(selected));
   });
   $("theme-toggle").replaceChildren(icon(chosen === "dark" ? "sun" : "moon"), element("span", "", chosen === "dark" ? "Tema claro" : "Tema escuro"));
+  $("theme-toggle").title = chosen === "dark" ? "Tema claro" : "Tema escuro";
   document.querySelector('meta[name="theme-color"]').content = chosen === "dark" ? "#111110" : "#eae8e2";
   savePreference("gdpr-chat-theme", chosen);
 }
@@ -617,6 +627,23 @@ ui["search-close"].addEventListener("click", () => {
 ui["privacy-toggle"].addEventListener("click", () => showPanel(ui.privacy, ui["privacy-toggle"], !panelOpen(ui["privacy-toggle"])));
 ui["privacy-close"].addEventListener("click", () => showPanel(ui.privacy, ui["privacy-toggle"], false));
 ui.channel.addEventListener("click", openChat);
+function setSidebarCollapsed(collapsed) {
+  document.querySelector(".workspace").classList.toggle("sidebar-collapsed", collapsed);
+  const button = $("sidebar-collapse");
+  const label = collapsed ? "Expandir barra lateral" : "Recolher barra lateral";
+  button.replaceChildren(icon(collapsed ? "sidebar-expand" : "sidebar-collapse"));
+  button.setAttribute("aria-label", label);
+  button.setAttribute("aria-expanded", String(!collapsed));
+  button.title = label;
+  savePreference("gdpr-chat-sidebar-collapsed", String(collapsed));
+}
+$("sidebar-collapse").addEventListener("click", () => setSidebarCollapsed(!document.querySelector(".workspace").classList.contains("sidebar-collapsed")));
+$("sidebar-search").addEventListener("click", () => {
+  showSettings(false);
+  showPanel(ui["search-panel"], ui["search-toggle"], true);
+  ui.search.focus();
+});
+setSidebarCollapsed(preference("gdpr-chat-sidebar-collapsed", "false") === "true");
 ui["nav-settings"].addEventListener("click", () => showSettings(true));
 ui.font.addEventListener("change", () => font(ui.font.value));
 document.querySelectorAll("[data-theme-choice]").forEach(button => button.addEventListener("click", () => theme(button.dataset.themeChoice)));
