@@ -87,7 +87,10 @@ async function request(route, body = {}, keepalive = false) {
 function status(text, online = false) {
   ui["connection-status"].textContent = text;
   ui["status-dot"].classList.toggle("online", online);
-  $("sidebar-connection").classList.toggle("online", online);
+  const signal = $("sidebar-connection");
+  signal.classList.toggle("online", online);
+  signal.setAttribute("aria-label", text);
+  signal.title = text;
   ui.reconnect.hidden = online || connecting;
   updateSend();
 }
@@ -488,13 +491,24 @@ function showPanel(panel, button, visible) {
   animatePanel(panel, visible, panel === ui.privacy ? "side" : "fade");
   if (panel === ui.privacy) syncNavigation();
 }
+function positionRouteSelection() {
+  const routes = $("sidebar-routes");
+  const active = routes.querySelector(".side-route.active") || ui.channel;
+  routes.style.setProperty("--route-y", active.offsetTop + "px");
+  routes.style.setProperty("--route-height", active.offsetHeight + "px");
+}
 function syncNavigation() {
   const settings = !ui["settings-view"].hidden;
-  ui["nav-settings"].classList.toggle("active", settings);
-  ui["nav-settings"].setAttribute("aria-pressed", String(settings));
-  ui.channel.classList.toggle("active", !settings);
-  if (settings) ui.channel.removeAttribute("aria-current");
-  else ui.channel.setAttribute("aria-current", "page");
+  const privacy = !settings && panelOpen(ui["privacy-toggle"]);
+  const states = [[ui.channel, !settings && !privacy], [$("nav-privacy"), privacy], [ui["nav-settings"], settings]];
+  for (const [button, selected] of states) {
+    button.classList.toggle("active", selected);
+    if (button === ui.channel) {
+      if (selected) button.setAttribute("aria-current","page");
+      else button.removeAttribute("aria-current");
+    } else button.setAttribute("aria-pressed", String(selected));
+  }
+  positionRouteSelection();
 }
 function showSettings(show) {
   closeMessageMenu();
@@ -581,6 +595,7 @@ function theme(value) {
   });
   $("theme-toggle").replaceChildren(icon(chosen === "dark" ? "sun" : "moon"), element("span", "", chosen === "dark" ? "Tema claro" : "Tema escuro"));
   $("theme-toggle").title = chosen === "dark" ? "Tema claro" : "Tema escuro";
+  $("theme-toggle").setAttribute("aria-label", $("theme-toggle").title);
   document.querySelector('meta[name="theme-color"]').content = chosen === "dark" ? "#111110" : "#eae8e2";
   savePreference("gdpr-chat-theme", chosen);
 }
@@ -636,14 +651,25 @@ function setSidebarCollapsed(collapsed) {
   button.setAttribute("aria-expanded", String(!collapsed));
   button.title = label;
   savePreference("gdpr-chat-sidebar-collapsed", String(collapsed));
+  positionRouteSelection();
 }
 $("sidebar-collapse").addEventListener("click", () => setSidebarCollapsed(!document.querySelector(".workspace").classList.contains("sidebar-collapsed")));
+$("nav-privacy").addEventListener("click", () => {
+  showSettings(false);
+  showPanel(ui.privacy, ui["privacy-toggle"], true);
+});
 $("sidebar-search").addEventListener("click", () => {
   showSettings(false);
   showPanel(ui["search-panel"], ui["search-toggle"], true);
   ui.search.focus();
 });
 setSidebarCollapsed(preference("gdpr-chat-sidebar-collapsed", "false") === "true");
+if (typeof ResizeObserver === "function") {
+  const observer = new ResizeObserver(positionRouteSelection);
+  for (const route of $("sidebar-routes").querySelectorAll(".side-route")) observer.observe(route);
+}
+window.addEventListener("resize", positionRouteSelection);
+if (document.fonts?.ready) document.fonts.ready.then(positionRouteSelection);
 ui["nav-settings"].addEventListener("click", () => showSettings(true));
 ui.font.addEventListener("change", () => font(ui.font.value));
 document.querySelectorAll("[data-theme-choice]").forEach(button => button.addEventListener("click", () => theme(button.dataset.themeChoice)));
