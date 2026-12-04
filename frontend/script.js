@@ -840,6 +840,30 @@ document.addEventListener("keydown", event => {
     else if (panelOpen(ui["privacy-toggle"])) showPanel(ui.privacy, ui["privacy-toggle"], false);
   }
 });
+
+/* Anti-DevTools: a basic deterrent, not a security boundary.
+   Preserve text selection, the message context menu and normal shortcuts. */
+function isInspectionShortcut(event) {
+  const key = event.key.toLowerCase();
+  return key === "f12"
+    || ((event.ctrlKey || event.metaKey) && event.shiftKey && ["i","j","c"].includes(key))
+    || (event.metaKey && event.altKey && ["i","j","c"].includes(key))
+    || ((event.ctrlKey || event.metaKey) && !event.shiftKey && key === "u");
+}
+function setupInspectionDeterrent() {
+  let pausedForAttempt = false;
+  window.addEventListener("keydown", event => {
+    if (!isInspectionShortcut(event)) return;
+    if (event.cancelable) event.preventDefault();
+    // At most one explicit breakpoint per page load; no debugger loop.
+    if (!pausedForAttempt && !event.repeat) {
+      pausedForAttempt = true;
+      debugger;
+    }
+  }, {capture:true});
+}
+setupInspectionDeterrent();
+
 theme(preference("gdpr-chat-theme", "light"));
 const savedFont = preference("gdpr-chat-font", "DM Sans");
 font(savedFont === "Segoe UI" && !preference("gdpr-chat-font-v11", "") ? "DM Sans" : savedFont);
