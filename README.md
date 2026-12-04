@@ -19,15 +19,13 @@ Abre http://localhost:8080 no browser. Noutro computador da mesma rede, utiliza 
 Com Python instalado e o ficheiro client.py disponível, executa:
 
 ```cmd
-py backend\client.py IP-DO-SERVIDOR 12340
+py backend\client.py
 ```
 
-Na mesma máquina, o IP pode ser omitido. Escreve exit para sair e Ctrl+C para terminar o servidor.
+Na mesma máquina, o cliente original funciona sem alterações. Noutro computador, altera apenas HOST em backend/client.py para o IPv4 do servidor. Escreve exit para sair e Ctrl+C para terminar o servidor.
 
-## Testes
+## Estrutura
 
-```cmd
-py -m unittest discover -s backend
-```
+`backend/server.py` mantém o servidor TCP e o filtro original. `backend/web.py` serve o site e encaminha as mensagens para a mesma função de envio. `backend/client.py` e `backend/detection.py` permanecem originais.
 
 O site recebe mensagens por consultas HTTP de 500 ms. A comunicação TCP utiliza linhas UTF-8. Se necessário, autoriza as portas 8080 e 12340 na firewall apenas para redes de confiança. Não exponhas o servidor à Internet: não dispõe de autenticação ou TLS. O histórico é temporário; reações e pré-visualizações de respostas são locais ao browser.
