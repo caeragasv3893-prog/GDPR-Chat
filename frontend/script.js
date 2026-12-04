@@ -44,6 +44,7 @@ async function request(route, body = {}, keepalive = false) {
 
 function status(text, online = false) {
   ui["connection-status"].textContent = text;
+  $("overview-status").textContent = text.replace("...", "");
   ui["status-dot"].classList.toggle("online", online);
   ui.reconnect.hidden = online || connecting;
   updateSend();
@@ -52,6 +53,7 @@ function members(count) {
   ui.members.textContent = count + (count === 1 ? " participante" : " participantes");
   ui["privacy-members"].textContent = count;
   $("sidebar-members").textContent = count;
+  $("overview-members").textContent = count;
 }
 function feedback(text = "") {
   ui.feedback.hidden = !text;
@@ -102,9 +104,10 @@ function filterMessages() {
   $("day-divider").hidden = visible === 0;
   $("search-count").textContent = search ? visible + " resultado" + (visible === 1 ? "" : "s") : "";
   ui.empty.querySelector(".empty-art").hidden = Boolean(search);
+  $("session-overview").hidden = Boolean(search);
   ui.empty.querySelector(".eyebrow").hidden = Boolean(search);
   $("empty-share").hidden = Boolean(search);
-  ui.empty.querySelector("h3").textContent = search ? "Nenhuma mensagem encontrada" : "O início da conversa";
+  ui.empty.querySelector("h3").replaceChildren(...(search ? [document.createTextNode("Nenhuma mensagem encontrada")] : [document.createTextNode("Começa uma conversa"), element("span", "display-period", ".")]));
   ui.empty.querySelector("p").textContent = search ? "Experimenta outro termo." : "Envia uma mensagem para começar.";
 }
 
@@ -225,11 +228,11 @@ function animatePanel(panel, visible, kind = "fade") {
   if (reduceMotion() || !panel.animate) { panel.hidden = !visible; return; }
   if (!visible && panel.hidden) return;
   panel.hidden = false;
-  const start = kind === "side" ? {opacity:0, transform:"translateX(12px)"} :
-    kind === "popover" ? {opacity:0, transform:"translateY(4px) scale(.96)"} : {opacity:0, transform:"translateY(-3px)"};
-  const end = {opacity:1, transform:"none"};
+  const start = kind === "side" ? {opacity:0, transform:"translateX(18px)", clipPath:"inset(0 0 0 15%)"} :
+    kind === "popover" ? {opacity:0, transform:"translateY(4px) scale(.9)", clipPath:"inset(15% 10% round 14px)"} : {opacity:0, transform:"translateY(-3px)"};
+  const end = {opacity:1, transform:"none", clipPath:"inset(0 round 0px)"};
   const anim = panel.animate(visible ? [start,end] : [end,start], {
-    duration: visible ? 210 : 130, easing:"cubic-bezier(.2,.8,.2,1)", fill:"none"
+    duration: visible ? 300 : 180, easing:"cubic-bezier(.22,1,.36,1)", fill:"none"
   });
   panelAnimations.set(panel, anim);
   anim.onfinish = () => { if (panelAnimations.get(panel) === anim) { panel.hidden = !visible; panelAnimations.delete(panel); } };
@@ -325,6 +328,7 @@ function openPrivacy() {
 function setLatency(value) {
   const text = value === null ? "—" : value + " ms";
   $("sidebar-latency").textContent = text;
+  $("overview-latency").textContent = text;
   $("privacy-latency").textContent = text;
   $("bottom-latency").textContent = "HTTP " + text;
 }
@@ -352,7 +356,7 @@ function theme(value) {
 }
 function font(value) {
   const allowed = Array.from(ui.font.options, option => option.value);
-  const chosen = allowed.includes(value) ? value : "Segoe UI";
+  const chosen = allowed.includes(value) ? value : "DM Sans";
   ui.font.value = chosen;
   document.documentElement.style.setProperty("--font", '"' + chosen + '"');
   savePreference("gdpr-chat-font", chosen);
@@ -429,6 +433,16 @@ document.addEventListener("pointerdown", (event) => {
   if (pickerAnchor && !ui["emoji-picker"].contains(event.target) && !pickerAnchor.contains(event.target)) closeEmoji();
 });
 
+function morphDialog(dialog, source) {
+  if (reduceMotion() || !dialog.animate) return;
+  const from = source.getBoundingClientRect(), to = dialog.getBoundingClientRect();
+  const dx = from.left + from.width / 2 - to.left - to.width / 2;
+  const dy = from.top + from.height / 2 - to.top - to.height / 2;
+  dialog.animate([
+    {opacity:.25, transform:"translate("+dx*.2+"px,"+dy*.2+"px) scale(.88)", clipPath:"inset(12% 9% round 14px)"},
+    {opacity:1, transform:"translate(0,0) scale(1)", clipPath:"inset(0 round 7px)"}
+  ], {duration:360, easing:"cubic-bezier(.22,1,.36,1)"});
+}
 function openShare() {
   closeNav();
   const dialog = $("share-dialog");
@@ -439,6 +453,7 @@ function openShare() {
     : "Este endereço funciona para dispositivos que consigam aceder ao servidor na mesma rede.";
   $("copy-feedback").textContent = "";
   dialog.showModal();
+  morphDialog(dialog, $("share-open"));
   $("share-address").focus();
   $("share-address").select();
 }
@@ -486,6 +501,7 @@ function openCommands() {
   $("command-search").value = "";
   filterCommands();
   dialog.showModal();
+  morphDialog(dialog, $("command-open"));
   $("command-search").focus();
 }
 function runCommand(action) {
@@ -518,6 +534,8 @@ document.addEventListener("keydown", event => {
     else closeNav();
   }
 });
-theme(preference("gdpr-chat-theme", "dark"));
-font(preference("gdpr-chat-font", "Segoe UI"));
+theme(preference("gdpr-chat-theme", "light"));
+const savedFont = preference("gdpr-chat-font", "DM Sans");
+font(savedFont === "Segoe UI" && !preference("gdpr-chat-font-v11", "") ? "DM Sans" : savedFont);
+savePreference("gdpr-chat-font-v11", "true");
 connect();
