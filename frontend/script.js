@@ -583,9 +583,6 @@ function theme(value) {
     button.classList.toggle("active", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
-  $("theme-toggle").replaceChildren(icon(chosen === "dark" ? "sun" : "moon"));
-  $("theme-toggle").title = chosen === "dark" ? "Tema claro" : "Tema escuro";
-  $("theme-toggle").setAttribute("aria-label", $("theme-toggle").title);
   document.querySelector('meta[name="theme-color"]').content = chosen === "dark" ? "#111110" : "#eae8e2";
   savePreference("gdpr-chat-theme", chosen);
 }
@@ -650,7 +647,6 @@ window.addEventListener("pagehide", () => {
 });
 window.addEventListener("pageshow", (event) => { if (event.persisted) connect(); });
 
-$("theme-toggle").addEventListener("click", () => theme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
 function setMotion(value) {
   document.documentElement.dataset.reduceMotion = String(value);
   $("reduce-motion").checked = value;

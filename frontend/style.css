@@ -637,3 +637,8 @@ body { background:var(--canvas); }
   .word-tab,.word-tab::before,.word-tab::after,.word-tab>span { transition:none!important; }
 }
 :root[data-reduce-motion=true] .word-tab,:root[data-reduce-motion=true] .word-tab::before,:root[data-reduce-motion=true] .word-tab::after,:root[data-reduce-motion=true] .word-tab>span { transition:none!important; }
+
+/* Keep the header free of connection metadata and redundant theme controls. */
+.connection-detail { display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--secondary);font-size:12px; }
+.connection-detail .text-button { margin-left:auto; }
+#reconnect[hidden] { display:none!important; }

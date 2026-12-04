@@ -7,8 +7,8 @@
   <meta name="description" content="GDPR-Chat — chat local com deteção de dados pessoais.">
   <title>GDPR-Chat</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=design-09">
-  <script src="/script.js?v=design-09" defer></script>
+  <link rel="stylesheet" href="/style.css?v=design-10">
+  <script src="/script.js?v=design-10" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -52,8 +52,8 @@
         <button id="nav-settings" class="word-tab" type="button" aria-pressed="false"><span>Definições</span></button>
       </nav>
       <div class="top-right">
-        <div class="top-status"><span id="status-dot" class="status-dot" aria-hidden="true"><i></i><i></i><i></i></span><span id="connection-status" role="status">A ligar...</span><button id="reconnect" type="button" class="text-button" hidden>Voltar a ligar</button></div>
-        <button id="theme-toggle" class="icon-button header-theme" type="button" title="Alternar tema" aria-label="Alternar tema"><svg aria-hidden="true"><use href="#i-sun"/></svg></button>
+        
+        
         <button id="share-open" class="button share-button" type="button" aria-label="Partilhar endereço"><svg aria-hidden="true"><use href="#i-link"/></svg><span>Partilhar</span></button>
       </div>
     </header>
@@ -91,6 +91,7 @@
           </div>
           <aside id="privacy" class="privacy-panel" hidden>
             <div class="privacy-heading"><h2>Privacidade</h2><button id="privacy-close" class="icon-button" type="button" aria-label="Fechar privacidade"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+            <div class="inspector-section"><div class="inspector-title">Ligação</div><div class="connection-detail"><span id="status-dot" class="status-dot" aria-hidden="true"><i></i><i></i><i></i></span><span id="connection-status" role="status">A ligar...</span><button id="reconnect" type="button" class="text-button" hidden>Voltar a ligar</button></div></div>
             <div class="inspector-section"><div class="inspector-title">Atividade</div><div class="stat"><span>Mensagens nesta sessão</span><strong id="message-count">0</strong></div><div class="stat"><span>Participantes</span><strong id="privacy-members">0</strong></div><div class="stat"><span>Envios bloqueados (teus)</span><strong id="blocked-count">0</strong></div><div class="stat"><span>Resposta HTTP</span><strong id="privacy-latency">—</strong></div></div>
             <div class="inspector-section"><div class="inspector-title">Regras do servidor</div><div class="rule-row"><span class="rule-icon">@</span><div><strong>Endereços de e-mail</strong><small>Deteção por padrão</small></div><svg aria-hidden="true"><use href="#i-shield"/></svg></div><div class="rule-row"><span class="rule-icon">+351</span><div><strong>Telefones</strong><small>Formato português</small></div><svg aria-hidden="true"><use href="#i-shield"/></svg></div><div class="rule-row"><span class="rule-icon">IP</span><div><strong>Endereços IPv4</strong><small>Deteção por padrão</small></div><svg aria-hidden="true"><use href="#i-shield"/></svg></div></div>
             <div class="inspector-section"><p class="privacy-note"><svg aria-hidden="true"><use href="#i-info"/></svg><span>Sem autenticação nem TLS. Não envies informações confidenciais.</span></p></div>
