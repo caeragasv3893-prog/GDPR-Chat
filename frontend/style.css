@@ -675,3 +675,24 @@ body { background:var(--canvas); }
   .draft-privacy,.privacy-shield,.privacy-alert-mark,.privacy-check-mark { transition:none!important; }
 }
 :root[data-reduce-motion=true] .welcome-morph { display:none!important; }
+
+
+/* Rounded dot identity and non-flashing privacy feedback. */
+.empty-icon .dot-glyph { width:100px;height:88px; }
+.empty-icon { width:102px;height:94px; }
+.dot-glyph circle { opacity:1; }
+.welcome-morph.empty-copy { background:transparent;box-shadow:none; }
+.welcome-morph .dot-glyph circle { opacity:1; }
+.draft-privacy { border-left:0;border:1px solid color-mix(in srgb,var(--error) 22%,transparent);background:color-mix(in srgb,var(--error) 7%,var(--surface));border-radius:14px; }
+.draft-privacy-icon { width:36px;height:36px; }
+.draft-privacy-icon svg { width:30px;height:30px;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round; }
+.privacy-shield { fill:none; }
+.privacy-alert-mark,.privacy-check-mark { transform-box:fill-box;transform-origin:center;transition:opacity .24s,transform .32s var(--ease);stroke:none; }
+.privacy-check-mark { opacity:0;transform:scale(.6); }
+.draft-privacy.is-confirmed { color:var(--text);background:var(--surface);border-color:var(--line); }
+.draft-privacy.is-confirmed .privacy-alert-mark { opacity:0;transform:scale(.6); }
+.draft-privacy.is-confirmed .privacy-check-mark { opacity:1;transform:scale(1); }
+.draft-privacy.is-confirmed .privacy-shield { fill:none; }
+.composer.redaction-confirmed:not(.has-sensitive) { border-color:var(--strong);box-shadow:var(--inset),0 2px 8px #0000000b; }
+.draft-privacy.privacy-exiting { pointer-events:none; }
+@media(max-width:760px){.empty-icon{width:85px;height:80px}.empty-icon .dot-glyph{width:83px;height:73px}}

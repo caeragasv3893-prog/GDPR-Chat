@@ -133,6 +133,17 @@ function updatePrivacy(text) {
   const kinds = [...new Set(sensitiveDraft.map(item => item.type))];
   const title = confirmed ? "Dados ocultados" : "Dados pessoais detetados";
   const detail = confirmed ? "Os valores detetados foram substituídos." : detected ? kinds.join(" · ") + " — oculta antes de enviar." : "";
+  // Keep the last visual state during exit, avoiding a warning/white flash.
+  if (!detected && !confirmed) {
+    ui.composer.classList.remove("has-sensitive","redaction-confirmed");
+    ui.draft.setAttribute("aria-invalid","false");
+    ui.draft.removeAttribute("aria-describedby");
+    if (!wasHidden && !panel.classList.contains("privacy-exiting")) {
+      panel.classList.add("privacy-exiting");
+      animatePanel(panel, false, "fade");
+    }
+    return false;
+  }
   if ($("draft-privacy-title").textContent !== title) $("draft-privacy-title").textContent = title;
   if ($("draft-privacy-types").textContent !== detail) $("draft-privacy-types").textContent = detail;
   panel.classList.toggle("is-confirmed", confirmed);
@@ -142,18 +153,12 @@ function updatePrivacy(text) {
   ui.draft.setAttribute("aria-invalid", String(detected));
   if (detected || confirmed) ui.draft.setAttribute("aria-describedby", "draft-privacy-title draft-privacy-types");
   else ui.draft.removeAttribute("aria-describedby");
-  if (detected || confirmed) {
-    if (wasHidden || wasConfirmed !== confirmed) animatePanel(panel, true, "popover");
-    panel.hidden = false;
-  } else if (!wasHidden && !panel.classList.contains("privacy-exiting")) {
-    // Animate the exit only once, even when polling triggers another update.
-    panel.classList.add("privacy-exiting");
-    animatePanel(panel, false, "fade");
+  if (wasHidden || panel.classList.contains("privacy-exiting")) animatePanel(panel, true, "fade");
+  else if (wasConfirmed !== confirmed && confirmed && !reduceMotion()) {
+    panel.querySelector(".draft-privacy-icon").animate([{transform:"scale(.9)"},{transform:"scale(1.06)",offset:.55},{transform:"scale(1)"}],{duration:340,easing:"cubic-bezier(.22,1,.36,1)"});
   }
-  if (detected || confirmed) {
-    if (panel.classList.contains("privacy-exiting")) animatePanel(panel, true, "popover");
-    panel.classList.remove("privacy-exiting");
-  }
+  panel.classList.remove("privacy-exiting");
+  panel.hidden = false;
   if (detected && !previous) playSound("blocked");
   return detected;
 }
@@ -270,8 +275,8 @@ function finishWelcomeMorph(clone) {
   if (!dots.length || !icon || !glyph) { clearWelcomeMorph(); return; }
   // Draw a 3-dot-wide check using the existing dots rather than replacing the SVG.
   const targets = [];
-  for (let i=0;i<9;i++) for (let j=-1;j<=1;j++) targets.push([19+i*2.7+j*2.0,32+i*2.7-j*2.0]);
-  for (let i=1;i<=16;i++) for (let j=-1;j<=1;j++) targets.push([40+i*1.65+j*2.1,53-i*2.15+j*1.6]);
+  for (let i=0;i<=7;i++) for (let j=-1;j<=1;j++) targets.push([21+i*2.4+j*2.0,34+i*2.4-j*2.0]);
+  for (let i=1;i<=12;i++) for (let j=-1;j<=1;j++) targets.push([38+i*2.15+j*2,51-i*2.75+j*1.55]);
   const remaining = dots.map(dot => ({dot,x:Number(dot.getAttribute("cx")),y:Number(dot.getAttribute("cy"))}));
   for (const [x,y] of targets) {
     if (!remaining.length) break;
@@ -279,14 +284,14 @@ function finishWelcomeMorph(clone) {
     for (let i=1;i<remaining.length;i++) if (Math.hypot(remaining[i].x-x,remaining[i].y-y) < Math.hypot(remaining[nearest].x-x,remaining[nearest].y-y)) nearest=i;
     const p = remaining.splice(nearest,1)[0];
     const delay = Math.min(60, Math.abs(p.x-x)*1.1);
-    p.dot.animate([{transform:"translate(0px,0px)",opacity:.9},{transform:"translate("+(x-p.x)+"px,"+(y-p.y)+"px)",opacity:1}],{duration:390,delay,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"});
+    p.dot.animate([{transform:"translate(0px,0px)",opacity:.9},{transform:"translate("+(x-p.x)+"px,"+(y-p.y)+"px)",opacity:1}],{duration:470,delay,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"});
   }
   for (const p of remaining) p.dot.animate([{opacity:.9,transform:"scale(1)"},{opacity:0,transform:"scale(.15)"}],{duration:240,easing:"ease-out",fill:"forwards"});
   for (const line of clone.querySelectorAll("h3,p")) line.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(-7px)",filter:"blur(3px)"}],{duration:200,easing:"ease-out",fill:"forwards"});
-  const exit = icon.animate([{opacity:1,transform:"none",offset:0},{opacity:1,transform:"scale(1.05)",offset:.15},{opacity:0,transform:"translateY(-10px) scale(.5)",offset:1}],{delay:440,duration:260,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+  const exit = icon.animate([{opacity:1,transform:"none",offset:0},{opacity:1,transform:"scale(1.05)",offset:.15},{opacity:0,transform:"translateY(-10px) scale(.5)",offset:1}],{delay:620,duration:240,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
   exit.onfinish = () => { if (welcomeOverlay === clone) clearWelcomeMorph(); };
   // Fallback cleanup for interrupted animations / browser visibility changes.
-  setTimeout(() => { if (welcomeOverlay === clone) clearWelcomeMorph(); }, 950);
+  setTimeout(() => { if (welcomeOverlay === clone) clearWelcomeMorph(); }, 1100);
 }
 function addMessage(text, own = false, quote = null) {
   const scroll = ui["scroll-area"];
@@ -691,7 +696,7 @@ $("redact-draft").addEventListener("click", () => {
   if (!findSensitive(clean).length) confirmRedaction(clean);
   updateSend();
   if (!reduceMotion() && ui.draft.animate) {
-    ui.draft.animate([{opacity:.55,transform:"translateY(2px)"},{opacity:1,transform:"none"}],{duration:280,easing:"cubic-bezier(.22,1,.36,1)"});
+    ui.draft.animate([{transform:"translateY(1px)"},{transform:"none"}],{duration:220,easing:"cubic-bezier(.22,1,.36,1)"});
   }
   playSound("sent");
 });
