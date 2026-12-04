@@ -711,3 +711,59 @@ body { background:var(--canvas); }
 @media(max-width:760px){.composer .send-button{width:42px;height:42px;min-width:42px}}
 @media(prefers-reduced-motion:reduce){.composer .send-button,.composer .send-button .send-glyph{animation:none!important;transition:none!important}}
 :root[data-reduce-motion=true] .composer .send-button,:root[data-reduce-motion=true] .composer .send-button .send-glyph{animation:none!important;transition:none!important}
+
+
+/* Shared centerline for the conversation and composer, including overflow. */
+.conversation {
+  --conversation-width:880px;
+  --conversation-gutter:clamp(18px,5vw,72px);
+}
+.scroll-area {
+  padding-inline:var(--conversation-gutter);
+  scrollbar-gutter:stable both-edges;
+}
+.composer-wrap {
+  width:100%;
+  min-width:0;
+  padding-inline:var(--conversation-gutter);
+}
+.messages,.day-divider,.composer,.feedback {
+  width:100%;
+  max-width:var(--conversation-width);
+  margin-inline:auto;
+}
+.composer {
+  grid-template-columns:52px minmax(0,1fr) 52px;
+  padding:6px;
+  min-height:58px;
+  align-items:center;
+  justify-items:stretch;
+  margin-block:0;
+}
+.composer .composer-bottom #emoji-toggle {
+  justify-self:center;
+  align-self:center;
+  margin:0;
+  width:44px;
+  height:44px;
+}
+.composer .send-button {
+  justify-self:center;
+  align-self:center;
+  margin:0;
+}
+.composer textarea {
+  align-self:center;
+  min-width:0;
+  padding:10px 6px;
+  line-height:22px;
+}
+.composer #draft-count:not([hidden]) {
+  grid-column:2;
+  justify-self:end;
+}
+@media(max-width:760px) {
+  .conversation { --conversation-gutter:12px; }
+  .composer { grid-template-columns:46px minmax(0,1fr) 46px; }
+  .composer .composer-bottom #emoji-toggle {width:42px;height:42px;}
+}
