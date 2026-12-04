@@ -646,3 +646,32 @@ body { background:var(--canvas); }
 /* No persistent composer captions; warnings remain in the composer. */
 .composer-wrap { padding-bottom:16px; }
 @media(max-width:760px){.composer-wrap{padding-bottom:10px}}
+
+
+/* Welcome artwork: actual SVG points transform into a confirmation glyph. */
+.welcome-morph.empty-copy {
+  position:fixed; z-index:19; margin:0; pointer-events:none; text-align:center;
+  animation:none; transform:none; max-width:none;
+}
+.welcome-morph .dot-glyph circle { animation:none; opacity:.9; }
+.welcome-morph .empty-icon { transform-origin:center; }
+.welcome-morph .empty-copy h3,.welcome-morph h3 { margin-bottom:8px; }
+.draft-privacy { transition:background-color .26s,color .26s,border-color .26s; }
+.draft-privacy-icon { width:32px;height:32px; }
+.draft-privacy-icon svg { width:29px;height:29px;stroke-width:1.55; }
+.privacy-shield { transition:stroke .25s,fill .25s; }
+.privacy-alert-mark,.privacy-check-mark { stroke-dasharray:30;transition:opacity .2s,stroke-dashoffset .35s var(--ease); }
+.privacy-check-mark { opacity:0;stroke-dashoffset:30; }
+.draft-privacy.is-confirmed {
+  background:var(--raised);color:var(--text);border-left-color:var(--text);
+}
+.draft-privacy.is-confirmed .privacy-alert-mark { opacity:0;stroke-dashoffset:30; }
+.draft-privacy.is-confirmed .privacy-check-mark { opacity:1;stroke-dashoffset:0; }
+.draft-privacy.is-confirmed .privacy-shield { fill:color-mix(in srgb,var(--text) 6%,transparent); }
+.draft-privacy.is-confirmed .draft-privacy-copy { flex-basis:auto; }
+.composer.redaction-confirmed:not(.has-sensitive) { border-color:var(--secondary);transition:border-color .25s,box-shadow .25s; }
+@media(prefers-reduced-motion:reduce) {
+  .welcome-morph { display:none!important; }
+  .draft-privacy,.privacy-shield,.privacy-alert-mark,.privacy-check-mark { transition:none!important; }
+}
+:root[data-reduce-motion=true] .welcome-morph { display:none!important; }
