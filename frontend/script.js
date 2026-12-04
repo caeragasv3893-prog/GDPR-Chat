@@ -477,21 +477,13 @@ function panelOpen(button) { return button.getAttribute("aria-expanded") === "tr
 function showPanel(panel, button, visible) {
   button.setAttribute("aria-expanded", String(visible));
   animatePanel(panel, visible, panel === ui.privacy ? "side" : "fade");
-  if (panel === ui.privacy) syncNavigation();
-}
-function positionRouteSelection() {
-  const routes = $("sidebar-routes");
-  const marker = $("route-selection");
-  const active = routes.querySelector(".side-route.active");
-  marker.classList.toggle("is-bottom", !active);
-  if (!active) return;
-  routes.style.setProperty("--dock-y", (active.offsetTop + (active.offsetHeight - 28)/2) + "px");
-  routes.style.setProperty("--dock-x", (active.offsetLeft + (active.offsetWidth - 25)/2) + "px");
+  if (panel === ui.privacy || panel === ui["search-panel"]) syncNavigation();
 }
 function syncNavigation() {
   const settings = !ui["settings-view"].hidden;
   const privacy = !settings && panelOpen(ui["privacy-toggle"]);
-  const states = [[ui.channel, !settings && !privacy], [ui["privacy-toggle"], privacy], [ui["nav-settings"], settings]];
+  const search = !settings && !privacy && panelOpen(ui["search-toggle"]);
+  const states = [[ui.channel, !settings && !privacy && !search], [ui["search-toggle"], search], [ui["privacy-toggle"], privacy], [ui["nav-settings"], settings]];
   for (const [button, selected] of states) {
     button.classList.toggle("active", selected);
     if (button === ui.channel) {
@@ -499,7 +491,6 @@ function syncNavigation() {
       else button.removeAttribute("aria-current");
     } else if (button === ui["nav-settings"]) button.setAttribute("aria-pressed", String(selected));
   }
-  positionRouteSelection();
 }
 function showSettings(show) {
   closeMessageMenu();
@@ -645,13 +636,6 @@ ui["privacy-toggle"].addEventListener("click", () => {
 });
 ui["privacy-close"].addEventListener("click", () => showPanel(ui.privacy, ui["privacy-toggle"], false));
 ui.channel.addEventListener("click", openChat);
-if (typeof ResizeObserver === "function") {
-  const observer = new ResizeObserver(positionRouteSelection);
-  for (const route of $("sidebar-routes").querySelectorAll(".side-route")) observer.observe(route);
-}
-window.addEventListener("resize", positionRouteSelection);
-if (document.fonts?.ready) document.fonts.ready.then(positionRouteSelection);
-positionRouteSelection();
 ui["nav-settings"].addEventListener("click", () => showSettings(true));
 ui.font.addEventListener("change", () => font(ui.font.value));
 document.querySelectorAll("[data-theme-choice]").forEach(button => button.addEventListener("click", () => theme(button.dataset.themeChoice)));
