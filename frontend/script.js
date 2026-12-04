@@ -139,7 +139,7 @@ function updateSend() {
   ui.send.classList.toggle("sending", sending);
   ui.send.setAttribute("aria-busy", String(sending));
   ui.draft.style.height = "auto";
-  ui.draft.style.height = Math.min(160, Math.max(61, ui.draft.scrollHeight)) + "px";
+  ui.draft.style.height = Math.min(160, Math.max(48, ui.draft.scrollHeight)) + "px";
 }
 
 function icon(name) {
@@ -349,18 +349,34 @@ async function send(event) {
 }
 
 function animatePanel(panel, visible, kind = "fade") {
-  panelAnimations.get(panel)?.cancel();
-  if (reduceMotion() || !panel.animate) { panel.hidden = !visible; panelAnimations.delete(panel); return; }
-  if (!visible && panel.hidden) return;
+  const running = panelAnimations.get(panel);
+  const wasHidden = panel.hidden;
+  let current = null;
+  if (running && !wasHidden) {
+    const computed = getComputedStyle(panel);
+    current = {opacity:computed.opacity,transform:computed.transform,clipPath:computed.clipPath};
+  }
+  running?.cancel();
+  panelAnimations.delete(panel);
+  if (reduceMotion() || !panel.animate) { panel.hidden = !visible; return; }
+  if (!visible && wasHidden) return;
   panel.hidden = false;
-  const start = kind === "side" ? {opacity:0, transform:"translateX(18px)", clipPath:"inset(0 0 0 15%)"} :
-    kind === "popover" ? {opacity:0, transform:"translateY(4px) scale(.9)", clipPath:"inset(25% 15% round 18px)"} : {opacity:0, transform:"translateY(-3px)"};
-  const end = {opacity:1, transform:"none", clipPath:"inset(0 round 0px)"};
-  const anim = panel.animate(visible ? [start,end] : [end,start], {
-    duration: visible ? 300 : 180, easing:"cubic-bezier(.22,1,.36,1)", fill:"none"
+  const start = kind === "side"
+    ? {opacity:0,transform:"translateX(12px) scale(.98)",clipPath:"inset(0 0 0 8% round 9px)"}
+    : kind === "popover"
+      ? {opacity:0,transform:"translateY(3px) scale(.86)",clipPath:"inset(16% 12% round 16px)"}
+      : {opacity:0,transform:"translateY(-4px)",clipPath:"inset(0 0 12% 0 round 5px)"};
+  const end = {opacity:1,transform:"none",clipPath:"inset(0 round 8px)"};
+  const anim = panel.animate([current || (visible ? start : end),visible ? end : start], {
+    duration:visible ? 260 : 145,easing:visible ? "cubic-bezier(.16,1,.3,1)" : "cubic-bezier(.4,0,.8,1)",fill:"both"
   });
-  panelAnimations.set(panel, anim);
-  anim.onfinish = () => { if (panelAnimations.get(panel) === anim) { panel.hidden = !visible; panelAnimations.delete(panel); } };
+  panelAnimations.set(panel,anim);
+  anim.onfinish = () => {
+    if (panelAnimations.get(panel) !== anim) return;
+    panel.hidden = !visible;
+    panelAnimations.delete(panel);
+    anim.cancel();
+  };
 }
 function positionEmoji() {
   const panel = ui["emoji-picker"];
@@ -542,14 +558,20 @@ function setSound(value) {
 }
 function theme(value) {
   const chosen = value === "light" ? "light" : "dark";
-  document.documentElement.dataset.theme = chosen;
+  const root = document.documentElement;
+  if (root.dataset.theme !== chosen && !reduceMotion()) {
+    root.classList.add("theme-switching");
+    clearTimeout(theme.transitionTimer);
+    theme.transitionTimer = setTimeout(() => root.classList.remove("theme-switching"), 320);
+  }
+  root.dataset.theme = chosen;
   document.querySelectorAll("[data-theme-choice]").forEach((button) => {
     const selected = button.dataset.themeChoice === chosen;
     button.classList.toggle("active", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
   $("theme-toggle").replaceChildren(icon(chosen === "dark" ? "sun" : "moon"), element("span", "", chosen === "dark" ? "Tema claro" : "Tema escuro"));
-  document.querySelector('meta[name="theme-color"]').content = chosen === "dark" ? "#141414" : "#f7f7f5";
+  document.querySelector('meta[name="theme-color"]').content = chosen === "dark" ? "#111110" : "#eae8e2";
   savePreference("gdpr-chat-theme", chosen);
 }
 function font(value) {
