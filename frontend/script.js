@@ -119,7 +119,6 @@ function updatePrivacy(text) {
   ui.draft.setAttribute("aria-invalid", String(detected));
   if (detected) ui.draft.setAttribute("aria-describedby", "draft-privacy-title draft-privacy-types");
   else ui.draft.removeAttribute("aria-describedby");
-  $("privacy-hint").textContent = detected ? "O envio está bloqueado neste browser." : "Filtro de dados pessoais no servidor";
   if (detected && !previous) {
     if (!reduceMotion() && panel.animate) panel.animate([{opacity:0,transform:"translateY(5px)",clipPath:"inset(40% 0 round 7px)"},{opacity:1,transform:"none",clipPath:"inset(0 round 7px)"}],{duration:280,easing:"cubic-bezier(.22,1,.36,1)"});
     playSound("blocked");
