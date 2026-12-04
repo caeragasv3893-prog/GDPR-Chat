@@ -1,15 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Archive, CheckCheck, ChevronDown, CircleHelp, FileText, MessageCircle,
+  Archive, ChevronDown, CircleHelp, FileText, MessageCircle,
   MoreHorizontal, Paperclip, PanelRight, Plus, Search, Send, Settings2,
-  ShieldCheck, Smile, Users, X, Minus, Square, UserRound, Pin, Info, Reply,
+  ShieldCheck, Smile, Users, X, UserRound, Pin, Info, Reply,
 } from 'lucide-react'
 import './App.css'
 import SettingsPage from './pages/SettingsPage'
 import PageTransition from './components/PageTransition'
 import EntranceAnimation from './components/EntranceAnimation'
 import FloatingMenu from './components/FloatingMenu'
+import { chatRequest, type Connection, type Inbox } from './chat'
 
 type Reaction = { emoji: string; count: number; reactedByMe: boolean }
 type Message = { id: number; author: string; initials: string; time: string; text: string; own?: boolean; replyTo?: { author: string; text: string }; reactions?: Reaction[] }
@@ -18,27 +19,12 @@ type Conversation = {
   unread?: number; online?: boolean; group?: boolean; messages: Message[]
 }
 
-declare global {
-  interface Window {
-    electronAPI?: {
-      minimize: () => void
-      toggleMaximize: () => void
-      close: () => void
-      isMaximized: () => Promise<boolean>
-      connectChat: () => Promise<void>
-      sendChat: (text: string) => Promise<boolean>
-      onChatStatus: (callback: (status: string) => void) => () => void
-      onChatMessage: (callback: (text: string) => void) => () => void
-    }
-  }
-}
-
 const generalChatId = 0
 let nextChatMessageId = 0
 
 const initialConversations: Conversation[] = [
   {
-    id: generalChatId, name: 'ChatCMD', initials: 'CG',
+    id: generalChatId, name: 'Chat local', initials: 'CG',
     detail: 'Servidor local', time: '', preview: '', group: true, messages: [],
   }
 ]
@@ -54,7 +40,7 @@ const navigation = [
 function App() {
   const [conversations, setConversations] = useState(initialConversations)
   const [activeId, setActiveId] = useState(generalChatId)
-  const [chatStatus, setChatStatus] = useState('Desligado')
+  const [chatStatus, setChatStatus] = useState('A ligar...')
   const [chatError, setChatError] = useState('')
   const [archivedIds, setArchivedIds] = useState<number[]>([])
   const [pinnedIds, setPinnedIds] = useState<number[]>([])
@@ -68,7 +54,10 @@ function App() {
   const [privacyOpen, setPrivacyOpen] = useState(false)
   const [dark, setDark] = useState(() => localStorage.getItem('gdpr-chat-theme') === 'dark')
   const [activeNav, setActiveNav] = useState('Mensagens')
-  const [maximized, setMaximized] = useState(false)
+  const [connectionAttempt, setConnectionAttempt] = useState(0)
+  const [memberCount, setMemberCount] = useState(0)
+  const sessionRef = useRef<string | null>(null)
+  const sendingRef = useRef(false)
   const [fontFamily, setFontFamily] = useState(() => localStorage.getItem('gdpr-chat-font') || 'DM Sans')
   const chatScrollRef = useRef<HTMLDivElement>(null)
   const stickToBottomRef = useRef(true)
@@ -84,30 +73,64 @@ function App() {
   )
 
   useEffect(() => {
-    const api = window.electronAPI
-    if (!api) return
+    const controller = new AbortController()
+    let token: string | null = null
+    let timer: number | undefined
 
-    const stopStatus = api.onChatStatus(setChatStatus)
-    const stopMessages = api.onChatMessage((text) => {
-      const message: Message = {
-        id: ++nextChatMessageId, author: 'Chat', initials: 'CG', text,
-        time: new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }),
-      }
-      setConversations((current) => current.map((item) => item.id === generalChatId
-        ? { ...item, preview: text, time: 'Agora', messages: [...item.messages, message] }
-        : item))
-    })
-    api.connectChat().catch(() => setChatStatus('Desligado'))
-    return () => {
-      stopStatus()
-      stopMessages()
+    function disconnected() {
+      if (controller.signal.aborted) return
+      sessionRef.current = null
+      setChatStatus('Desligado')
+      setMemberCount(0)
     }
-  }, [])
+
+    async function poll() {
+      if (!token || controller.signal.aborted) return
+      try {
+        const inbox = await chatRequest<Inbox>('poll', { token }, controller.signal)
+        if (controller.signal.aborted) return
+        setMemberCount(inbox.members)
+        const messages: Message[] = inbox.messages.map((text) => ({
+          id: ++nextChatMessageId, author: 'Chat', initials: 'CG', text,
+          time: new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }),
+        }))
+        if (messages.length) {
+          setConversations((current) => current.map((item) => item.id === generalChatId
+            ? { ...item, preview: messages[messages.length - 1].text, time: 'Agora', messages: [...item.messages, ...messages] }
+            : item))
+        }
+        timer = window.setTimeout(() => { void poll() }, 500)
+      } catch {
+        disconnected()
+      }
+    }
+
+    async function connect() {
+      try {
+        const result = await chatRequest<Connection>('connect', {}, controller.signal)
+        if (controller.signal.aborted) return
+        token = result.token
+        sessionRef.current = token
+        setMemberCount(result.members)
+        setChatStatus('Ligado')
+        await poll()
+      } catch {
+        disconnected()
+      }
+    }
+
+    void connect()
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+      sessionRef.current = null
+      if (token) void chatRequest('disconnect', { token }, undefined, true).catch(() => undefined)
+    }
+  }, [connectionAttempt])
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     localStorage.setItem('gdpr-chat-theme', dark ? 'dark' : 'light')
-    window.electronAPI?.isMaximized().then(setMaximized).catch(() => undefined)
   }, [dark])
 
   useEffect(() => {
@@ -131,12 +154,23 @@ function App() {
       setChatError('')
       text = text.replace(/[\r\n]+/g, ' ')
       if (text === 'exit') {
-        setChatError('Para sair do chat, fecha a janela.')
+        setChatError('Para sair do chat, fecha o separador.')
         return
       }
-      if (!await window.electronAPI?.sendChat(text).catch(() => false)) {
+      const token = sessionRef.current
+      if (!token) {
         setChatError('Liga-te ao servidor para enviar mensagens.')
         return
+      }
+      if (sendingRef.current) return
+      sendingRef.current = true
+      try {
+        await chatRequest('send', { token, text })
+      } catch (error) {
+        setChatError(error instanceof Error ? error.message : 'Não foi possível enviar a mensagem.')
+        return
+      } finally {
+        sendingRef.current = false
       }
     }
     const newMessage: Message = {
@@ -206,12 +240,6 @@ function App() {
             <div className="brand-mark"><ShieldCheck size={15} strokeWidth={2.2} /></div>
             <span>GDPR<span className="brand-divider">/</span>Chat</span>
           </div>
-          <div className="window-drag" />
-          <div className="window-actions">
-            <button aria-label="Minimizar" onClick={() => window.electronAPI?.minimize()}><Minus size={14} /></button>
-            <button aria-label="Maximizar" onClick={() => { window.electronAPI?.toggleMaximize(); setMaximized(!maximized) }}><Square size={11} /></button>
-            <button className="window-close" aria-label="Fechar" onClick={() => window.electronAPI?.close()}><X size={15} /></button>
-          </div>
         </header>
 
         <div className="workspace-body">
@@ -227,7 +255,7 @@ function App() {
             </div>
             <div className="rail-bottom">
               <button className="rail-item" title="Ajuda"><CircleHelp size={19} /><span>Ajuda</span></button>
-              <div className="rail-user">BS<span className="presence-dot" /></div>
+              <div className="rail-user">EU<span className="presence-dot" /></div>
             </div>
           </aside>
 
@@ -266,14 +294,14 @@ function App() {
                     ))}
                     {filteredConversations.length === 0 && <div className="empty-search">Nenhuma conversa encontrada.</div>}
                   </div>
-                  <div className="conversation-panel-footer"><span className="footer-avatar">BS</span><div><strong>Bruno</strong><span>Conta pessoal</span></div><MoreHorizontal size={17} /></div>
+                  <div className="conversation-panel-footer"><span className="footer-avatar">EU</span><div><strong>Tu</strong><span>Rede local</span></div><MoreHorizontal size={17} /></div>
                 </section>
 
                 <section className="chat-workspace">
                   <div className="chat-header">
                     <div className="chat-person">
                       <div className={'conversation-avatar avatar-' + activeConversation.id}>{activeConversation.initials}</div>
-                      <div><h2>{activeConversation.name}</h2><span className="chat-presence">{activeConversation.online ? 'Disponível' : activeConversation.group ? '4 membros' : 'Conversa'}</span></div>
+                      <div><h2>{activeConversation.name}</h2><span className="chat-presence">{activeConversation.online ? 'Disponível' : activeConversation.group ? `${memberCount} ${memberCount === 1 ? 'membro' : 'membros'}` : 'Conversa'}</span></div>
                     </div>
                     <div className="chat-header-actions">
                       <button className={'icon-button ' + (privacyOpen ? 'pressed' : '')} onClick={() => setPrivacyOpen(!privacyOpen)} aria-label="Alternar painel de privacidade"><PanelRight size={18} /></button>
@@ -305,7 +333,6 @@ function App() {
                               <button type="button" aria-label="Responder à mensagem" title="Responder" onClick={() => { setReplyTo(message); setEmojiPickerOpen(false) }}><Reply size={14} /></button>
                               <button type="button" aria-label="Adicionar reação" title="Adicionar reação" onClick={() => { setReactionPickerFor(reactionPickerFor === message.id ? null : message.id); setEmojiPickerOpen(false) }}><Smile size={14} /></button>
                             </div>
-                            {message.own && <CheckCheck className="message-read" size={14} />}
                             <AnimatePresence>{reactionPickerFor === message.id && <motion.div className="message-emoji-picker" initial={{ opacity: 0, scale: .72, y: 12, clipPath: 'circle(0% at 88% 100%)' }} animate={{ opacity: 1, scale: 1, y: 0, clipPath: 'circle(150% at 88% 100%)' }} exit={{ opacity: 0, scale: .92, y: 5, clipPath: 'circle(0% at 88% 100%)' }} transition={{ opacity: { duration: .14 }, scale: { type: 'spring', stiffness: 430, damping: 28 }, y: { type: 'spring', stiffness: 430, damping: 30 }, clipPath: { duration: .34, ease: [.22, 1, .36, 1] } }}>{emojiChoices.map((emoji, index) => <motion.button type="button" key={emoji} initial={{ opacity: 0, scale: .5 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: .035 + index * .012, type: 'spring', stiffness: 520, damping: 24 }} whileHover={{ scale: 1.2, y: -3, rotate: index % 2 ? 7 : -7 }} whileTap={{ scale: .82 }} onClick={() => insertEmoji(emoji)}>{emoji}</motion.button>)}</motion.div>}</AnimatePresence>
                           </motion.article>
                         ))}
@@ -315,12 +342,13 @@ function App() {
 
                   <div className="composer-wrap">
                     {activeId === generalChatId && (
-                      <div>
-                        <span role="status">{window.electronAPI ? chatError || chatStatus : 'Abre a aplicação Electron para te ligares ao servidor.'}</span>
-                        {window.electronAPI && chatStatus === 'Desligado' && (
+                      <div className="chat-connection-status">
+                        <span role="status" className={chatError ? 'chat-connection-error' : ''}>{chatError || chatStatus}</span>
+                        {chatStatus === 'Desligado' && (
                           <button type="button" onClick={() => {
                             setChatError('')
-                            window.electronAPI?.connectChat().catch(() => setChatStatus('Desligado'))
+                            setChatStatus('A ligar...')
+                            setConnectionAttempt((value) => value + 1)
                           }}>Ligar ao servidor</button>
                         )}
                       </div>
@@ -350,7 +378,7 @@ function App() {
                           </div>
                           <div className="privacy-block">
                             <div className="privacy-stat"><span>Mensagens</span><strong>{activeConversation.messages.length}</strong></div>
-                            <div className="privacy-stat"><span>Participantes</span><strong>{activeConversation.group ? '4' : '2'}</strong></div>
+                            <div className="privacy-stat"><span>Participantes</span><strong>{memberCount}</strong></div>
                           </div>
                           <div className="privacy-block">
                             <div className="rule-row"><div className="rule-icon"><span className="at-sign">@</span></div><div><strong>Dados pessoais</strong><span>Deteção de padrões</span></div></div>

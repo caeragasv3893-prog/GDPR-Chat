@@ -1,8 +1,13 @@
-﻿import socket
+import argparse
+import socket
 import threading
 
-HOST = "127.0.0.1"
-PORTA = 12340
+parser = argparse.ArgumentParser(description="Cliente de consola GDPR-Chat")
+parser.add_argument("host", nargs="?", default="127.0.0.1", help="IP do servidor")
+parser.add_argument("porta", nargs="?", type=int, default=12340, help="Porta TCP")
+args = parser.parse_args()
+HOST = args.host
+PORTA = args.porta
 
 
 def receber_mensagens(cliente):

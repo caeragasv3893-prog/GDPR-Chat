@@ -1,19 +1,9 @@
-﻿# Chat TCP em Python
+# Servidor Python
 
-A partir da raiz do projeto, abre um terminal para o servidor.
+O servidor disponibiliza o site HTTP (8080) e o chat TCP (12340). Ambos utilizam a mesma lista de clientes e os filtros de detection.py. Não necessita de bibliotecas Python externas.
 
-```powershell
-python backend/server.py
-```
+Compila primeiro o frontend e executa server.py. Consulta o README principal para os comandos.
 
-Abre mais dois terminais e executa este comando em cada um.
+As mensagens TCP são linhas UTF-8. O site utiliza POST /api/connect, /api/poll, /api/send e /api/disconnect, com um token temporário de sessão. O servidor não guarda histórico nem conteúdo de mensagens bloqueadas.
 
-```powershell
-python backend/client.py
-```
-
-Escreve uma mensagem num cliente e confirma que aparece no outro. Responde pelo segundo cliente. Escreve `exit` para sair e usa Ctrl+C para parar o servidor.
-
-O servidor escuta em `127.0.0.1:12340` e cria uma thread por cliente. O cliente tem uma thread para receber mensagens enquanto o terminal espera pelo teclado. Cada mensagem viaja como texto UTF-8 e termina com uma quebra de linha, para o recetor saber onde acaba.
-
-Esta versão usa apenas módulos incluídos no Python.
+O cliente de consola aceita o IP e a porta como argumentos opcionais. Por omissão liga-se a 127.0.0.1:12340.
