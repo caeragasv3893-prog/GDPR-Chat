@@ -850,17 +850,39 @@ function isInspectionShortcut(event) {
     || (event.metaKey && event.altKey && ["i","j","c"].includes(key))
     || ((event.ctrlKey || event.metaKey) && !event.shiftKey && key === "u");
 }
+// A viewport-size heuristic can suggest docked developer tools, but
+// browser sidebars and zoom can also change the measured dimensions.
+function possibleDockedTools(outerWidth, innerWidth, outerHeight, innerHeight) {
+  return outerWidth - innerWidth > 200 || outerHeight - innerHeight > 240;
+}
 function setupInspectionDeterrent() {
   let pausedForAttempt = false;
+  let docked = false;
+  let resizeTimer = null;
   window.addEventListener("keydown", event => {
     if (!isInspectionShortcut(event)) return;
     if (event.cancelable) event.preventDefault();
-    // At most one explicit breakpoint per page load; no debugger loop.
     if (!pausedForAttempt && !event.repeat) {
       pausedForAttempt = true;
       debugger;
     }
   }, {capture:true});
+  function checkViewport() {
+    if (!matchMedia("(pointer:fine)").matches) return;
+    const suspected = possibleDockedTools(window.outerWidth, window.innerWidth, window.outerHeight, window.innerHeight);
+    const opened = suspected && !docked;
+    docked = suspected;
+    if (opened) {
+      // Only pause on a new suspected opening; resuming remains possible.
+      debugger;
+    }
+  }
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(checkViewport, 180);
+  }, {passive:true});
+  // Also cover a page loaded while docked tools are already open.
+  setTimeout(checkViewport, 300);
 }
 setupInspectionDeterrent();
 
