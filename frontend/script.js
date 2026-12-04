@@ -242,61 +242,9 @@ function filterMessages() {
   ui.empty.querySelector("p").textContent = search ? "Experimenta outro termo." : "Envia a primeira mensagem.";
 }
 
-// The first confirmed message transforms the actual dot-matrix artwork.
-let welcomeOverlay = null;
-function clearWelcomeMorph() {
-  if (welcomeOverlay) {
-    welcomeOverlay.remove();
-    welcomeOverlay = null;
-  }
-}
-function beginWelcomeMorph() {
-  if (reduceMotion() || !ui.empty.animate || ui.empty.hidden || ui.search.value.trim() || ui["chat-view"].hidden) return null;
-  const copy = ui.empty.querySelector(".empty-copy");
-  const rect = copy.getBoundingClientRect();
-  if (!rect.width || !rect.height) return null;
-  clearWelcomeMorph();
-  const clone = copy.cloneNode(true);
-  clone.classList.add("welcome-morph");
-  clone.setAttribute("aria-hidden", "true");
-  clone.style.left = rect.left + "px";
-  clone.style.top = rect.top + "px";
-  clone.style.width = rect.width + "px";
-  clone.style.height = rect.height + "px";
-  document.body.append(clone);
-  welcomeOverlay = clone;
-  return clone;
-}
-function finishWelcomeMorph(clone) {
-  if (!clone) return;
-  const dots = [...clone.querySelectorAll(".dot-glyph circle")];
-  const icon = clone.querySelector(".empty-icon");
-  const glyph = clone.querySelector(".dot-glyph");
-  if (!dots.length || !icon || !glyph) { clearWelcomeMorph(); return; }
-  // Draw a 3-dot-wide check using the existing dots rather than replacing the SVG.
-  const targets = [];
-  for (let i=0;i<=7;i++) for (let j=-1;j<=1;j++) targets.push([21+i*2.4+j*2.0,34+i*2.4-j*2.0]);
-  for (let i=1;i<=12;i++) for (let j=-1;j<=1;j++) targets.push([38+i*2.15+j*2,51-i*2.75+j*1.55]);
-  const remaining = dots.map(dot => ({dot,x:Number(dot.getAttribute("cx")),y:Number(dot.getAttribute("cy"))}));
-  for (const [x,y] of targets) {
-    if (!remaining.length) break;
-    let nearest = 0;
-    for (let i=1;i<remaining.length;i++) if (Math.hypot(remaining[i].x-x,remaining[i].y-y) < Math.hypot(remaining[nearest].x-x,remaining[nearest].y-y)) nearest=i;
-    const p = remaining.splice(nearest,1)[0];
-    const delay = Math.min(60, Math.abs(p.x-x)*1.1);
-    p.dot.animate([{transform:"translate(0px,0px)",opacity:.9},{transform:"translate("+(x-p.x)+"px,"+(y-p.y)+"px)",opacity:1}],{duration:470,delay,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"});
-  }
-  for (const p of remaining) p.dot.animate([{opacity:.9,transform:"scale(1)"},{opacity:0,transform:"scale(.15)"}],{duration:240,easing:"ease-out",fill:"forwards"});
-  for (const line of clone.querySelectorAll("h3,p")) line.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(-7px)",filter:"blur(3px)"}],{duration:200,easing:"ease-out",fill:"forwards"});
-  const exit = icon.animate([{opacity:1,transform:"none",offset:0},{opacity:1,transform:"scale(1.05)",offset:.15},{opacity:0,transform:"translateY(-10px) scale(.5)",offset:1}],{delay:620,duration:240,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
-  exit.onfinish = () => { if (welcomeOverlay === clone) clearWelcomeMorph(); };
-  // Fallback cleanup for interrupted animations / browser visibility changes.
-  setTimeout(() => { if (welcomeOverlay === clone) clearWelcomeMorph(); }, 1100);
-}
 function addMessage(text, own = false, quote = null) {
   const scroll = ui["scroll-area"];
   const follow = own || scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 110;
-  const welcome = messages.length === 0 && !ui.search.value.trim() ? beginWelcomeMorph() : null;
   const author = own ? "Tu" : "Chat";
   const article = element("article", own ? "message own" : "message");
   article.tabIndex = 0;
@@ -338,7 +286,6 @@ function addMessage(text, own = false, quote = null) {
   filterMessages();
   if (follow) scroll.scrollTop = scroll.scrollHeight;
   updateJump();
-  if (welcome) finishWelcomeMorph(welcome);
 }
 
 function disconnected() {
@@ -582,7 +529,6 @@ function syncNavigation() {
   }
 }
 function showSettings(show) {
-  clearWelcomeMorph();
   closeMessageMenu();
   closeEmoji();
   if (show) {
