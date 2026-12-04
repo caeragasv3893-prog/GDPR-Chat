@@ -2,8 +2,8 @@
 
 const $ = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
-  "status-dot", "connection-status", "reconnect", "members", "privacy-members",
-  "messages", "empty", "preview", "message-count", "scroll-area", "draft", "send",
+  "status-dot", "connection-status", "reconnect", "privacy-members",
+  "messages", "empty", "message-count", "scroll-area", "draft", "send",
   "composer", "feedback", "search", "search-panel", "search-toggle", "search-close",
   "privacy", "privacy-toggle", "privacy-close", "emoji-toggle", "emoji-picker",
   "reply-preview", "reply-author", "reply-text", "reply-close",
@@ -87,15 +87,10 @@ async function request(route, body = {}, keepalive = false) {
 function status(text, online = false) {
   ui["connection-status"].textContent = text;
   ui["status-dot"].classList.toggle("online", online);
-  const signal = $("sidebar-connection");
-  signal.classList.toggle("online", online);
-  signal.setAttribute("aria-label", text);
-  signal.title = text;
   ui.reconnect.hidden = online || connecting;
   updateSend();
 }
 function members(count) {
-  ui.members.textContent = count + (count === 1 ? " participante" : " participantes");
   ui["privacy-members"].textContent = count;
 }
 function feedback(text = "") {
@@ -251,13 +246,6 @@ function addMessage(text, own = false, quote = null) {
   messages.push(msg);
   // Limite local de histórico para sessões longas.
   if (messages.length > 1000) messages.shift().node.remove();
-  ui.preview.textContent = text;
-  if (!reduceMotion()) {
-    ui.preview.classList.remove("preview-in");
-    // Restart only on a real message, not on polling or hover.
-    void ui.preview.offsetWidth;
-    ui.preview.classList.add("preview-in");
-  }
   ui["message-count"].textContent = messages.length;
   filterMessages();
   if (follow) scroll.scrollTop = scroll.scrollHeight;
@@ -493,34 +481,45 @@ function showPanel(panel, button, visible) {
 }
 function positionRouteSelection() {
   const routes = $("sidebar-routes");
-  const active = routes.querySelector(".side-route.active") || ui.channel;
-  routes.style.setProperty("--route-y", active.offsetTop + "px");
-  routes.style.setProperty("--route-height", active.offsetHeight + "px");
+  const marker = $("route-selection");
+  const active = routes.querySelector(".side-route.active");
+  marker.classList.toggle("is-bottom", !active);
+  if (!active) return;
+  routes.style.setProperty("--dock-y", (active.offsetTop + (active.offsetHeight - 28)/2) + "px");
+  routes.style.setProperty("--dock-x", (active.offsetLeft + (active.offsetWidth - 25)/2) + "px");
 }
 function syncNavigation() {
   const settings = !ui["settings-view"].hidden;
   const privacy = !settings && panelOpen(ui["privacy-toggle"]);
-  const states = [[ui.channel, !settings && !privacy], [$("nav-privacy"), privacy], [ui["nav-settings"], settings]];
+  const states = [[ui.channel, !settings && !privacy], [ui["privacy-toggle"], privacy], [ui["nav-settings"], settings]];
   for (const [button, selected] of states) {
     button.classList.toggle("active", selected);
     if (button === ui.channel) {
       if (selected) button.setAttribute("aria-current","page");
       else button.removeAttribute("aria-current");
-    } else button.setAttribute("aria-pressed", String(selected));
+    } else if (button === ui["nav-settings"]) button.setAttribute("aria-pressed", String(selected));
   }
   positionRouteSelection();
 }
 function showSettings(show) {
   closeMessageMenu();
   closeEmoji();
+  if (show) {
+    showPanel(ui.privacy, ui["privacy-toggle"], false);
+    showPanel(ui["search-panel"], ui["search-toggle"], false);
+    ui.search.value = "";
+    filterMessages();
+  }
   ui["chat-view"].hidden = show;
   ui["settings-view"].hidden = !show;
   syncNavigation();
-  closeNav();
 }
 function openChat() {
   showSettings(false);
   showPanel(ui.privacy, ui["privacy-toggle"], false);
+  showPanel(ui["search-panel"], ui["search-toggle"], false);
+  ui.search.value = "";
+  filterMessages();
 }
 function setLatency(value) {
   const text = value === null ? "—" : value + " ms";
@@ -593,7 +592,7 @@ function theme(value) {
     button.classList.toggle("active", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
-  $("theme-toggle").replaceChildren(icon(chosen === "dark" ? "sun" : "moon"), element("span", "", chosen === "dark" ? "Tema claro" : "Tema escuro"));
+  $("theme-toggle").replaceChildren(icon(chosen === "dark" ? "sun" : "moon"), element("span", "", "Tema"));
   $("theme-toggle").title = chosen === "dark" ? "Tema claro" : "Tema escuro";
   $("theme-toggle").setAttribute("aria-label", $("theme-toggle").title);
   document.querySelector('meta[name="theme-color"]').content = chosen === "dark" ? "#111110" : "#eae8e2";
@@ -629,6 +628,7 @@ ui["emoji-toggle"].addEventListener("click", () => toggleEmoji());
 ui["reply-close"].addEventListener("click", closeReply);
 ui.search.addEventListener("input", filterMessages);
 ui["search-toggle"].addEventListener("click", () => {
+  if (!ui["settings-view"].hidden) showSettings(false);
   const open = !panelOpen(ui["search-toggle"]);
   showPanel(ui["search-panel"], ui["search-toggle"], open);
   if (open) ui.search.focus();
@@ -639,37 +639,19 @@ ui["search-close"].addEventListener("click", () => {
   ui.search.value = "";
   filterMessages();
 });
-ui["privacy-toggle"].addEventListener("click", () => showPanel(ui.privacy, ui["privacy-toggle"], !panelOpen(ui["privacy-toggle"])));
+ui["privacy-toggle"].addEventListener("click", () => {
+  if (!ui["settings-view"].hidden) showSettings(false);
+  showPanel(ui.privacy, ui["privacy-toggle"], !panelOpen(ui["privacy-toggle"]));
+});
 ui["privacy-close"].addEventListener("click", () => showPanel(ui.privacy, ui["privacy-toggle"], false));
 ui.channel.addEventListener("click", openChat);
-function setSidebarCollapsed(collapsed) {
-  document.querySelector(".workspace").classList.toggle("sidebar-collapsed", collapsed);
-  const button = $("sidebar-collapse");
-  const label = collapsed ? "Expandir barra lateral" : "Recolher barra lateral";
-  button.replaceChildren(icon(collapsed ? "sidebar-expand" : "sidebar-collapse"));
-  button.setAttribute("aria-label", label);
-  button.setAttribute("aria-expanded", String(!collapsed));
-  button.title = label;
-  savePreference("gdpr-chat-sidebar-collapsed", String(collapsed));
-  positionRouteSelection();
-}
-$("sidebar-collapse").addEventListener("click", () => setSidebarCollapsed(!document.querySelector(".workspace").classList.contains("sidebar-collapsed")));
-$("nav-privacy").addEventListener("click", () => {
-  showSettings(false);
-  showPanel(ui.privacy, ui["privacy-toggle"], true);
-});
-$("sidebar-search").addEventListener("click", () => {
-  showSettings(false);
-  showPanel(ui["search-panel"], ui["search-toggle"], true);
-  ui.search.focus();
-});
-setSidebarCollapsed(preference("gdpr-chat-sidebar-collapsed", "false") === "true");
 if (typeof ResizeObserver === "function") {
   const observer = new ResizeObserver(positionRouteSelection);
   for (const route of $("sidebar-routes").querySelectorAll(".side-route")) observer.observe(route);
 }
 window.addEventListener("resize", positionRouteSelection);
 if (document.fonts?.ready) document.fonts.ready.then(positionRouteSelection);
+positionRouteSelection();
 ui["nav-settings"].addEventListener("click", () => showSettings(true));
 ui.font.addEventListener("change", () => font(ui.font.value));
 document.querySelectorAll("[data-theme-choice]").forEach(button => button.addEventListener("click", () => theme(button.dataset.themeChoice)));
@@ -684,18 +666,6 @@ window.addEventListener("pagehide", () => {
 });
 window.addEventListener("pageshow", (event) => { if (event.persisted) connect(); });
 
-function closeNav() {
-  $("navigation").classList.remove("open");
-  $("mobile-nav").setAttribute("aria-expanded", "false");
-  $("nav-scrim").hidden = true;
-}
-$("mobile-nav").addEventListener("click", () => {
-  const open = !$("navigation").classList.contains("open");
-  $("navigation").classList.toggle("open", open);
-  $("mobile-nav").setAttribute("aria-expanded", String(open));
-  $("nav-scrim").hidden = !open;
-});
-$("nav-scrim").addEventListener("click", closeNav);
 $("theme-toggle").addEventListener("click", () => theme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
 function setMotion(value) {
   document.documentElement.dataset.reduceMotion = String(value);
@@ -714,7 +684,7 @@ document.addEventListener("pointerdown", ensureAudio);
 document.addEventListener("keydown", ensureAudio);
 ui["scroll-area"].addEventListener("scroll", () => { updateJump(); if (pickerAnchor && reactionTarget) closeEmoji(); closeMessageMenu(); }, {passive:true});
 $("jump-bottom").addEventListener("click", () => ui["scroll-area"].scrollTo({top:ui["scroll-area"].scrollHeight,behavior:reduceMotion()?"auto":"smooth"}));
-window.addEventListener("resize", () => { positionEmoji(); updateJump(); closeMessageMenu(); if(innerWidth>760) closeNav(); });
+window.addEventListener("resize", () => { positionEmoji(); updateJump(); closeMessageMenu(); });
 document.addEventListener("pointerdown", (event) => {
   if (menuTarget && !contextMenu.contains(event.target) && !menuInvoker?.contains(event.target)) closeMessageMenu();
   if (pickerAnchor && !ui["emoji-picker"].contains(event.target) && !pickerAnchor.contains(event.target)) closeEmoji();
@@ -733,7 +703,6 @@ function morphDialog(dialog, source) {
 function openShare() {
   closeMessageMenu();
   closeEmoji();
-  closeNav();
   const dialog = $("share-dialog");
   $("share-address").value = location.origin;
   const isLocalhost = ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
@@ -781,7 +750,6 @@ document.addEventListener("keydown", event => {
     else if (pickerAnchor) closeEmoji();
     else if (panelOpen(ui["search-toggle"])) ui["search-close"].click();
     else if (panelOpen(ui["privacy-toggle"])) showPanel(ui.privacy, ui["privacy-toggle"], false);
-    else closeNav();
   }
 });
 theme(preference("gdpr-chat-theme", "light"));
