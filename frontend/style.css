@@ -82,8 +82,8 @@ kbd { border:1px solid var(--line); padding:2px 5px; border-radius:4px; backgrou
 .day-divider::before,.day-divider::after { content:"";height:1px;flex:1;background:var(--line); }
 .empty-state { flex:1;min-height:180px;display:grid;place-items:center;text-align:center;padding:24px 0; }
 .empty-copy { max-width:340px;animation:page-in .4s var(--ease) both; }
-.empty-icon { width:48px;height:48px;display:grid;place-items:center;margin:0 auto 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--secondary);box-shadow:var(--inset); }
-.empty-icon svg { width:24px;height:24px; }
+.empty-icon { width:84px;height:84px;display:grid;place-items:center;margin:0 auto 24px;color:var(--text);background:none;border:0;box-shadow:none; }
+.empty-icon svg { width:78px;height:78px;overflow:visible;stroke-width:1.75; }
 .empty-copy h3 { font:500 25px/1.2 var(--display);letter-spacing:-.05em;margin:0 0 8px; }
 .empty-copy p { margin:0;color:var(--muted);font-size:14px; }
 .messages { width:100%;max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:4px; }
@@ -153,3 +153,57 @@ dialog { background:var(--bg);color:var(--text);border:1px solid var(--strong);b
 @media(max-width:460px) { .brand { font-size:18px;gap:6px; }.brand-icon { width:29px;height:29px; }.topbar { padding:0 7px;gap:4px; }.top-right { gap:5px; }.top-status { font-size:11px; }.share-button span,.composer-hint { display:none; }.share-button { padding:0 9px; }.send-button { margin-left:auto; }.message { gap:8px;padding-left:2px;padding-right:2px; }.message-text { font-size:14px; }.message .avatar { width:28px;height:28px; }.settings-section { grid-template-columns:1fr;gap:12px; }.settings-inner { padding:22px 17px; } }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after {animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important} }
 :root[data-reduce-motion=true] *, :root[data-reduce-motion=true] *::before,:root[data-reduce-motion=true] *::after {animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+
+
+/* Visual refinement without additional dashboard components. */
+.empty-copy { max-width: 430px; padding: 8px; }
+.empty-copy h3 { font-size: clamp(24px, 2.4vw, 31px); letter-spacing: -.055em; }
+.empty-copy p { margin-top: 9px; font-size: 14px; }
+.glyph-back { stroke: var(--muted); opacity: .46; transform-origin: 50% 50%; animation: glyph-back-in .55s var(--ease) both; }
+.glyph-front { fill: var(--bg); stroke: var(--text); stroke-dasharray: 180; animation: glyph-draw .7s var(--ease) both; }
+.glyph-detail { stroke: var(--secondary); stroke-dasharray: 40; animation: glyph-detail-in .5s .18s var(--ease) both; }
+@keyframes glyph-back-in { from { opacity:0; transform:translate(-5px,-6px) scale(.93); } to { opacity:.46; transform:none; } }
+@keyframes glyph-draw { from { stroke-dashoffset:180; opacity:.2; } to { stroke-dashoffset:0; opacity:1; } }
+@keyframes glyph-detail-in { from { stroke-dashoffset:40; opacity:0; } to { stroke-dashoffset:0; opacity:1; } }
+
+/* Flat navigation: the selected channel uses a single moving emphasis. */
+.channel { position:relative; padding-left:12px; }
+.channel.active { border-color:transparent; background:var(--raised); box-shadow:none; }
+.channel.active::before { content:""; position:absolute; left:0; top:10px; bottom:10px; width:2px; border-radius:2px; background:var(--secondary); animation:nav-indicator .24s var(--ease); }
+.channel-icon,.channel-mark { background:transparent; border:0; box-shadow:none; }
+.channel-icon { width:24px; height:30px; }
+.channel-icon svg { width:19px;height:19px; }
+.channel-mark { width:29px;height:38px; }
+.channel-mark svg { width:26px;height:26px;stroke-width:1.45; }
+@keyframes nav-indicator { from { transform:scaleY(.35); opacity:0; } to { transform:none;opacity:1; } }
+
+/* Let content determine message width, instead of drawing a card around every row. */
+.message { align-items:flex-start; padding:13px 10px; gap:12px; }
+.message-body { padding-right:8px; }
+.message.own .message-meta strong { color:var(--text); }
+.message:not(.own) .message-meta strong { color:var(--secondary); }
+.message.own .avatar { background:var(--accent); color:var(--ink); }
+.message-actions { top:5px; right:6px; border-radius:7px; transform:translateX(4px); box-shadow:0 2px 6px #0001; }
+.message:hover .message-actions,.message:focus-within .message-actions { transform:none; }
+.message-meta { padding-right:96px; }
+.message .avatar { border-radius:9px; }
+.message-quote { border-radius:0 5px 5px 0; }
+.reaction { transition:background .15s,transform .15s; }
+.reaction:hover { transform:translateY(-1px); }
+.composer { border-radius:12px; transition:border-color .2s,box-shadow .25s,background .2s; box-shadow:var(--inset),0 3px 8px #0000000a; }
+.composer:focus-within { box-shadow:var(--inset),0 4px 16px #0000000b; border-color:var(--secondary); }
+.composer-bottom { padding:7px 10px 10px; }
+.composer-hint kbd { border:0; background:transparent; padding:0; }
+.send-button { border-radius:8px; }
+.send-button:not(:disabled):hover { filter:brightness(.92); }
+.send-button:not(:disabled):active { transform:scale(.94); }
+.header-actions .button { border-radius:7px; }
+.header-actions .button:hover { border-color:transparent; }
+.emoji-picker { padding:9px; border-radius:11px; }
+@media(max-width:760px) {
+  .message-meta { padding-right:0; }
+  .message-actions { transform:none; }
+  .message-body { padding-right:0; }
+  .empty-icon { width:72px;height:72px;margin-bottom:20px; }
+  .empty-icon svg { width:66px;height:66px; }
+}

@@ -90,6 +90,33 @@ function action(name, label, fn) {
   return button;
 }
 
+async function copyMessage(text, button) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const field = element("textarea", "sr-only");
+      field.value = text;
+      document.body.append(field);
+      field.select();
+      let copied;
+      try { copied = document.execCommand("copy"); } finally { field.remove(); }
+      if (!copied) throw new Error("copy unavailable");
+    }
+    button.replaceChildren(icon("check"));
+    button.title = "Copiado";
+    button.setAttribute("aria-label", "Mensagem copiada");
+    clearTimeout(button.copyTimer);
+    button.copyTimer = setTimeout(() => {
+      button.replaceChildren(icon("copy"));
+      button.title = "Copiar mensagem";
+      button.setAttribute("aria-label", "Copiar mensagem");
+    }, 1100);
+  } catch {
+    feedback("Não foi possível copiar. Seleciona o texto e usa Ctrl+C.");
+  }
+}
+
 function filterMessages() {
   const search = ui.search.value.trim().toLocaleLowerCase("pt-PT");
   let visible = 0;
@@ -101,7 +128,7 @@ function filterMessages() {
   $("day-divider").hidden = visible === 0;
   $("search-count").textContent = search ? visible + " resultado" + (visible === 1 ? "" : "s") : "";
   ui.empty.querySelector("h3").textContent = search ? "Nenhuma mensagem encontrada" : "Começa uma conversa.";
-  ui.empty.querySelector("p").textContent = search ? "Experimenta outro termo." : "Envia uma mensagem para começar.";
+  ui.empty.querySelector("p").textContent = search ? "Experimenta outro termo." : "Envia a primeira mensagem.";
 }
 
 function addMessage(text, own = false, quote = null) {
@@ -124,7 +151,7 @@ function addMessage(text, own = false, quote = null) {
     ui["reply-text"].textContent = text;
     ui["reply-preview"].hidden = false;
     ui.draft.focus();
-  }), action("smile", "Reação local", () => toggleEmoji(msg, actions.lastElementChild)));
+  }), action("smile", "Reação local", () => toggleEmoji(msg, actions.children[1])), action("copy", "Copiar mensagem", () => copyMessage(text, actions.lastElementChild)));
   article.append(avatar, body, actions);
   ui.messages.append(article);
   messages.push(msg);
@@ -403,7 +430,7 @@ $("reduce-motion").addEventListener("change", () => setMotion($("reduce-motion")
 setMotion(preference("gdpr-chat-reduce-motion", "false") === "true");
 ui["scroll-area"].addEventListener("scroll", () => { updateJump(); if (pickerAnchor && reactionTarget) closeEmoji(); }, {passive:true});
 $("jump-bottom").addEventListener("click", () => ui["scroll-area"].scrollTo({top:ui["scroll-area"].scrollHeight,behavior:reduceMotion()?"auto":"smooth"}));
-window.addEventListener("resize", () => { positionEmoji(); updateJump(); if(innerWidth>780) closeNav(); });
+window.addEventListener("resize", () => { positionEmoji(); updateJump(); if(innerWidth>760) closeNav(); });
 document.addEventListener("pointerdown", (event) => {
   if (pickerAnchor && !ui["emoji-picker"].contains(event.target) && !pickerAnchor.contains(event.target)) closeEmoji();
 });
