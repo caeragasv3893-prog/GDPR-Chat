@@ -16,7 +16,7 @@ from detection import detect_email, detect_ip, detect_phone
 HOST = "0.0.0.0"
 PORTA = 12340
 PORTA_WEB = 8080
-DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+WEB_ROOT = Path(__file__).resolve().parent.parent / "frontend"
 MAX_MESSAGE_BYTES = 4096
 MAX_REQUEST_BYTES = 32768
 SESSION_TTL = 120
@@ -204,7 +204,7 @@ class TCPServer(socketserver.ThreadingTCPServer):
 
 class WebHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(DIST), **kwargs)
+        super().__init__(*args, directory=str(WEB_ROOT), **kwargs)
 
     def log_message(self, *_):
         # Não registar pedidos do chat, tokens ou conteúdo.
@@ -291,8 +291,8 @@ def main():
         print(f"Chat TCP: porta {PORTA}", flush=True)
         print(f"Site: http://localhost:{PORTA_WEB}", flush=True)
         print(f"Na rede local: http://<IP-do-servidor>:{PORTA_WEB}", flush=True)
-        if not (DIST / "index.html").is_file():
-            print("Frontend ainda não compilado. Executa npm run build na pasta frontend.", flush=True)
+        if not (WEB_ROOT / "index.html").is_file():
+            print("Não foi encontrado frontend/index.html.", flush=True)
         try:
             web.serve_forever()
         except KeyboardInterrupt:

@@ -1,10 +1,8 @@
-# Interface web GDPR-Chat
+# Frontend
 
-React, TypeScript, Vite e Motion. Não utiliza Electron.
+- index.html: estrutura do site.
+- style.css: layout, temas e animações.
+- script.js: interação e comunicação com a API HTTP.
+- favicon.svg: ícone.
 
-```cmd
-npm.cmd ci
-npm.cmd run build
-```
-
-O servidor Python serve a pasta dist em http://localhost:8080. Para desenvolvimento, inicia também o backend e executa npm.cmd run dev. O Vite encaminha os pedidos /api para o backend local.
+Inicia backend/server.py e abre http://localhost:8080. Não é necessário instalar ou compilar nada. Edita os ficheiros e atualiza o browser.

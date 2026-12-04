@@ -1,32 +1,28 @@
 # GDPR-Chat
 
-Chat escolar multiutilizador com deteção de dados pessoais em Python. A interface React funciona no browser, sem Electron. O cliente de consola utiliza TCP. O servidor central distribui as mensagens entre ambos e aplica os mesmos filtros de e-mail, telefone e IP.
+Chat multiutilizador escolar com deteção de dados pessoais em Python.
 
-## Executar no Windows
+O frontend é HTML, CSS e JavaScript nativos. Não utiliza React, Electron, Node.js, npm ou qualquer processo de compilação. O servidor Python disponibiliza o site HTTP e o chat TCP, com um filtro GDPR partilhado.
 
-A partir da raiz do repositório, no CMD:
+## Iniciar
+
+No CMD, a partir da raiz do projeto:
 
 ```cmd
-cd frontend
-npm.cmd ci
-npm.cmd run build
-cd ..
 py backend\server.py
 ```
 
-Abre http://localhost:8080 no browser. Noutro computador da mesma rede, utiliza http://IP-DO-SERVIDOR:8080 (descobre o IPv4 com ipconfig). Mantém o servidor ligado.
+Abre http://localhost:8080 no browser. Noutro computador da mesma rede, utiliza http://IP-DO-SERVIDOR:8080 (consulta o IPv4 com ipconfig).
 
-Para utilizar o CMD, com Python instalado e o ficheiro backend/client.py disponível:
+## Cliente CMD
+
+Com Python instalado e o ficheiro client.py disponível, executa:
 
 ```cmd
 py backend\client.py IP-DO-SERVIDOR 12340
 ```
 
-Na mesma máquina, o IP pode ser omitido. Escreve exit para sair. Ctrl+C termina o servidor.
-
-## Desenvolvimento
-
-Inicia o servidor Python e, noutro terminal, executa npm.cmd run dev na pasta frontend. O Vite encaminha /api para o servidor Python.
+Na mesma máquina, o IP pode ser omitido. Escreve exit para sair e Ctrl+C para terminar o servidor.
 
 ## Testes
 
@@ -34,4 +30,4 @@ Inicia o servidor Python e, noutro terminal, executa npm.cmd run dev na pasta fr
 py -m unittest discover -s backend
 ```
 
-O site usa HTTP na porta 8080 e o cliente CMD usa TCP na porta 12340. A interface recebe novas mensagens através de consultas HTTP periódicas. Se necessário, autoriza as portas apenas na rede local privada através da firewall. Não publiques as portas na Internet: esta versão escolar não tem autenticação nem TLS. Mensagens e sessões são temporárias; reações e respostas da interface são locais e não são sincronizadas pelo protocolo de texto.
+O site recebe mensagens por consultas HTTP de 500 ms. A comunicação TCP utiliza linhas UTF-8. Se necessário, autoriza as portas 8080 e 12340 na firewall apenas para redes de confiança. Não exponhas o servidor à Internet: não dispõe de autenticação ou TLS. O histórico é temporário; reações e pré-visualizações de respostas são locais ao browser.
