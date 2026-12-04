@@ -17,6 +17,11 @@ let sending = false;
 let connecting = false;
 let reply = null;
 let reactionTarget = null;
+let blockedCount = 0;
+let pickerAnchor = null;
+let commandIndex = 0;
+const panelAnimations = new WeakMap();
+const reduceMotion = () => document.documentElement.dataset.reduceMotion === "true" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const messages = [];
 const emojis = ["😀", "😂", "😊", "🤔", "😎", "😭", "👍", "👎", "❤️", "🔥", "🎉", "👏", "🙏", "✅", "👀", "🚀", "✨", "💯"];
 
@@ -46,13 +51,21 @@ function status(text, online = false) {
 function members(count) {
   ui.members.textContent = count + (count === 1 ? " participante" : " participantes");
   ui["privacy-members"].textContent = count;
+  $("sidebar-members").textContent = count;
 }
 function feedback(text = "") {
   ui.feedback.hidden = !text;
   ui.feedback.textContent = text;
 }
 function updateSend() {
-  ui.send.disabled = !token || sending || !ui.draft.value.trim();
+  const bytes = new TextEncoder().encode(ui.draft.value.trim()).length;
+  ui.send.disabled = !token || sending || !bytes || bytes > 4096;
+  $("draft-count").textContent = bytes + " / 4096 B";
+  $("draft-count").classList.toggle("over-limit", bytes > 4096);
+  ui.send.classList.toggle("sending", sending);
+  ui.send.setAttribute("aria-busy", String(sending));
+  ui.draft.style.height = "auto";
+  ui.draft.style.height = Math.min(160, Math.max(61, ui.draft.scrollHeight)) + "px";
 }
 
 function icon(name) {
@@ -86,6 +99,11 @@ function filterMessages() {
     if (!msg.node.hidden) visible++;
   }
   ui.empty.hidden = visible !== 0;
+  $("day-divider").hidden = visible === 0;
+  $("search-count").textContent = search ? visible + " resultado" + (visible === 1 ? "" : "s") : "";
+  ui.empty.querySelector(".empty-art").hidden = Boolean(search);
+  ui.empty.querySelector(".eyebrow").hidden = Boolean(search);
+  $("empty-share").hidden = Boolean(search);
   ui.empty.querySelector("h3").textContent = search ? "Nenhuma mensagem encontrada" : "O início da conversa";
   ui.empty.querySelector("p").textContent = search ? "Experimenta outro termo." : "Envia uma mensagem para começar.";
 }
@@ -94,7 +112,7 @@ function addMessage(text, own = false, quote = null) {
   const scroll = ui["scroll-area"];
   const follow = own || scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 110;
   const author = own ? "Tu" : "Chat";
-  const article = element("article", "message");
+  const article = element("article", own ? "message own" : "message");
   const avatar = element("span", own ? "avatar self" : "avatar", own ? "EU" : "CG");
   const body = element("div", "message-body");
   const meta = element("div", "message-meta");
@@ -110,7 +128,7 @@ function addMessage(text, own = false, quote = null) {
     ui["reply-text"].textContent = text;
     ui["reply-preview"].hidden = false;
     ui.draft.focus();
-  }), action("smile", "Reação local", () => toggleEmoji(msg)));
+  }), action("smile", "Reação local", () => toggleEmoji(msg, actions.lastElementChild)));
   article.append(avatar, body, actions);
   ui.messages.append(article);
   messages.push(msg);
@@ -120,6 +138,7 @@ function addMessage(text, own = false, quote = null) {
   ui["message-count"].textContent = messages.length;
   filterMessages();
   if (follow) scroll.scrollTop = scroll.scrollHeight;
+  updateJump();
 }
 
 function disconnected() {
@@ -128,14 +147,17 @@ function disconnected() {
   clearTimeout(pollTimer);
   if (old) request("disconnect", { token: old }, true).catch(() => {});
   members(0);
+  setLatency(null);
   status("Desligado");
 }
 async function poll(current) {
   if (current !== generation || !token) return;
   try {
+    const start = performance.now();
     const data = await request("poll", { token });
     if (current !== generation || !token) return;
     members(data.members);
+    setLatency(Math.round(performance.now() - start));
     for (const text of data.messages) addMessage(text);
     pollTimer = setTimeout(() => poll(current), 500);
   } catch {
@@ -190,6 +212,7 @@ async function send(event) {
     closeEmoji();
   } catch (error) {
     feedback(error.message || "Não foi possível enviar.");
+    if (error.status === 422) $("blocked-count").textContent = ++blockedCount;
     if (error.status === 401 && session === token) disconnected();
   } finally {
     sending = false;
@@ -197,19 +220,43 @@ async function send(event) {
   }
 }
 
+function animatePanel(panel, visible, kind = "fade") {
+  panelAnimations.get(panel)?.cancel();
+  if (reduceMotion() || !panel.animate) { panel.hidden = !visible; return; }
+  if (!visible && panel.hidden) return;
+  panel.hidden = false;
+  const start = kind === "side" ? {opacity:0, transform:"translateX(12px)"} :
+    kind === "popover" ? {opacity:0, transform:"translateY(4px) scale(.96)"} : {opacity:0, transform:"translateY(-3px)"};
+  const end = {opacity:1, transform:"none"};
+  const anim = panel.animate(visible ? [start,end] : [end,start], {
+    duration: visible ? 210 : 130, easing:"cubic-bezier(.2,.8,.2,1)", fill:"none"
+  });
+  panelAnimations.set(panel, anim);
+  anim.onfinish = () => { if (panelAnimations.get(panel) === anim) { panel.hidden = !visible; panelAnimations.delete(panel); } };
+}
+function positionEmoji() {
+  const panel = ui["emoji-picker"];
+  if (!pickerAnchor || panel.hidden) return;
+  const rect = pickerAnchor.getBoundingClientRect();
+  const width = panel.offsetWidth, height = panel.offsetHeight;
+  const above = rect.top >= height + 10;
+  panel.style.left = Math.max(8, Math.min(rect.left, innerWidth - width - 8)) + "px";
+  panel.style.top = Math.max(8, Math.min(above ? rect.top - height - 7 : rect.bottom + 7, innerHeight - height - 8)) + "px";
+  panel.style.setProperty("--picker-origin", above ? "bottom left" : "top left");
+}
 function closeEmoji() {
-  ui["emoji-picker"].hidden = true;
+  animatePanel(ui["emoji-picker"], false, "popover");
   ui["emoji-toggle"].setAttribute("aria-expanded", "false");
   reactionTarget = null;
+  pickerAnchor = null;
 }
-function toggleEmoji(target = null) {
-  if (!ui["emoji-picker"].hidden && target === reactionTarget) {
-    closeEmoji();
-    return;
-  }
+function toggleEmoji(target = null, anchor = ui["emoji-toggle"]) {
+  if (pickerAnchor && target === reactionTarget) { closeEmoji(); return; }
   reactionTarget = target;
-  ui["emoji-picker"].hidden = false;
-  ui["emoji-toggle"].setAttribute("aria-expanded", "true");
+  pickerAnchor = anchor;
+  animatePanel(ui["emoji-picker"], true, "popover");
+  positionEmoji();
+  ui["emoji-toggle"].setAttribute("aria-expanded", String(!target));
 }
 for (const emoji of emojis) {
   const button = element("button", "", emoji);
@@ -241,18 +288,49 @@ for (const emoji of emojis) {
   });
   ui["emoji-picker"].append(button);
 }
+function panelOpen(button) { return button.getAttribute("aria-expanded") === "true"; }
 function showPanel(panel, button, visible) {
-  panel.hidden = !visible;
   button.setAttribute("aria-expanded", String(visible));
+  animatePanel(panel, visible, panel === ui.privacy ? "side" : "fade");
+  if (panel === ui.privacy) syncNavigation();
 }
-function showSettings(show) {
-  ui["chat-view"].hidden = show;
-  ui["settings-view"].hidden = !show;
-  document.querySelector(".workspace").classList.toggle("settings-open", show);
-  for (const [button, active] of [[ui["nav-chat"], !show], [ui["nav-settings"], show]]) {
+function syncNavigation() {
+  const settings = !ui["settings-view"].hidden;
+  const privacy = !settings && panelOpen(ui["privacy-toggle"]);
+  const states = [[ui["nav-chat"], !settings && !privacy], [$("nav-privacy"), privacy], [ui["nav-settings"], settings]];
+  for (const [button, active] of states) {
     button.classList.toggle("active", active);
     button.setAttribute("aria-pressed", String(active));
   }
+  ui.channel.classList.toggle("active", !settings && !privacy);
+  $("side-privacy").classList.toggle("active", privacy);
+  $("side-settings").classList.toggle("active", settings);
+  $("breadcrumb").textContent = settings ? "Definições" : privacy ? "Privacidade" : "Mensagens";
+}
+function showSettings(show) {
+  closeEmoji();
+  ui["chat-view"].hidden = show;
+  ui["settings-view"].hidden = !show;
+  syncNavigation();
+  closeNav();
+}
+function openChat() {
+  showSettings(false);
+  showPanel(ui.privacy, ui["privacy-toggle"], false);
+}
+function openPrivacy() {
+  showSettings(false);
+  showPanel(ui.privacy, ui["privacy-toggle"], true);
+}
+function setLatency(value) {
+  const text = value === null ? "—" : value + " ms";
+  $("sidebar-latency").textContent = text;
+  $("privacy-latency").textContent = text;
+  $("bottom-latency").textContent = "HTTP " + text;
+}
+function updateJump() {
+  const area = ui["scroll-area"];
+  $("jump-bottom").hidden = area.scrollHeight - area.scrollTop - area.clientHeight < 120;
 }
 function preference(key, fallback) {
   try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
@@ -268,6 +346,8 @@ function theme(value) {
     button.classList.toggle("active", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
+  $("theme-toggle").replaceChildren(icon(chosen === "dark" ? "sun" : "moon"));
+  document.querySelector('meta[name="theme-color"]').content = chosen === "dark" ? "#141414" : "#f7f7f5";
   savePreference("gdpr-chat-theme", chosen);
 }
 function font(value) {
@@ -291,7 +371,7 @@ ui["emoji-toggle"].addEventListener("click", () => toggleEmoji());
 ui["reply-close"].addEventListener("click", closeReply);
 ui.search.addEventListener("input", filterMessages);
 ui["search-toggle"].addEventListener("click", () => {
-  const open = ui["search-panel"].hidden;
+  const open = !panelOpen(ui["search-toggle"]);
   showPanel(ui["search-panel"], ui["search-toggle"], open);
   if (open) ui.search.focus();
   else { ui.search.value = ""; filterMessages(); }
@@ -301,16 +381,14 @@ ui["search-close"].addEventListener("click", () => {
   ui.search.value = "";
   filterMessages();
 });
-ui["privacy-toggle"].addEventListener("click", () => showPanel(ui.privacy, ui["privacy-toggle"], ui.privacy.hidden));
+ui["privacy-toggle"].addEventListener("click", () => showPanel(ui.privacy, ui["privacy-toggle"], !panelOpen(ui["privacy-toggle"])));
 ui["privacy-close"].addEventListener("click", () => showPanel(ui.privacy, ui["privacy-toggle"], false));
-ui["nav-chat"].addEventListener("click", () => showSettings(false));
-ui.channel.addEventListener("click", () => showSettings(false));
+ui["nav-chat"].addEventListener("click", openChat);
+ui.channel.addEventListener("click", openChat);
 ui["nav-settings"].addEventListener("click", () => showSettings(true));
 ui.font.addEventListener("change", () => font(ui.font.value));
 document.querySelectorAll("[data-theme-choice]").forEach(button => button.addEventListener("click", () => theme(button.dataset.themeChoice)));
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") { closeEmoji(); showPanel(ui.privacy, ui["privacy-toggle"], false); }
-});
+// Global navigation and keyboard shortcuts are handled below.
 window.addEventListener("pagehide", () => {
   generation++;
   connecting = false;
@@ -321,6 +399,125 @@ window.addEventListener("pagehide", () => {
 });
 window.addEventListener("pageshow", (event) => { if (event.persisted) connect(); });
 
+function closeNav() {
+  $("navigation").classList.remove("open");
+  $("mobile-nav").setAttribute("aria-expanded", "false");
+  $("nav-scrim").hidden = true;
+}
+$("mobile-nav").addEventListener("click", () => {
+  const open = !$("navigation").classList.contains("open");
+  $("navigation").classList.toggle("open", open);
+  $("mobile-nav").setAttribute("aria-expanded", String(open));
+  $("nav-scrim").hidden = !open;
+});
+$("nav-scrim").addEventListener("click", closeNav);
+$("nav-privacy").addEventListener("click", openPrivacy);
+$("side-privacy").addEventListener("click", openPrivacy);
+$("side-settings").addEventListener("click", () => showSettings(true));
+$("theme-toggle").addEventListener("click", () => theme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+function setMotion(value) {
+  document.documentElement.dataset.reduceMotion = String(value);
+  $("reduce-motion").checked = value;
+  savePreference("gdpr-chat-reduce-motion", String(value));
+}
+$("reduce-motion").addEventListener("change", () => setMotion($("reduce-motion").checked));
+setMotion(preference("gdpr-chat-reduce-motion", "false") === "true");
+ui["scroll-area"].addEventListener("scroll", () => { updateJump(); if (pickerAnchor && reactionTarget) closeEmoji(); }, {passive:true});
+$("jump-bottom").addEventListener("click", () => ui["scroll-area"].scrollTo({top:ui["scroll-area"].scrollHeight,behavior:reduceMotion()?"auto":"smooth"}));
+window.addEventListener("resize", () => { positionEmoji(); updateJump(); if(innerWidth>780) closeNav(); });
+document.addEventListener("pointerdown", (event) => {
+  if (pickerAnchor && !ui["emoji-picker"].contains(event.target) && !pickerAnchor.contains(event.target)) closeEmoji();
+});
+
+function openShare() {
+  closeNav();
+  const dialog = $("share-dialog");
+  $("share-address").value = location.origin;
+  const isLocalhost = ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
+  $("share-help").textContent = isLocalhost
+    ? "Este endereço só funciona neste computador. Usa ipconfig no servidor e substitui localhost pelo endereço IPv4 da rede local."
+    : "Este endereço funciona para dispositivos que consigam aceder ao servidor na mesma rede.";
+  $("copy-feedback").textContent = "";
+  dialog.showModal();
+  $("share-address").focus();
+  $("share-address").select();
+}
+$("share-open").addEventListener("click", openShare);
+$("empty-share").addEventListener("click", openShare);
+$("copy-address").addEventListener("click", async () => {
+  const input = $("share-address");
+  try {
+    if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(input.value);
+    else {
+      input.focus(); input.select();
+      if (!document.execCommand("copy")) throw new Error("copy unavailable");
+    }
+    $("copy-feedback").textContent = "Endereço copiado.";
+  } catch {
+    input.focus(); input.select();
+    $("copy-feedback").textContent = "Selecionado. Usa Ctrl+C para copiar.";
+  }
+});
+document.querySelectorAll("[data-close-dialog]").forEach(button => button.addEventListener("click", () => $(button.dataset.closeDialog).close()));
+for (const dialog of [$("share-dialog"), $("command-dialog")]) {
+  dialog.addEventListener("click", (event) => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  });
+}
+const commandButtons = [...document.querySelectorAll("[data-command]")];
+function visibleCommands() { return commandButtons.filter(button => !button.hidden); }
+function selectCommand(index) {
+  const buttons = visibleCommands();
+  commandIndex = buttons.length ? (index + buttons.length) % buttons.length : 0;
+  commandButtons.forEach(button => button.classList.toggle("active", button === buttons[commandIndex]));
+}
+function filterCommands() {
+  const term = $("command-search").value.toLocaleLowerCase("pt-PT").trim();
+  commandButtons.forEach(button => { button.hidden = !button.textContent.toLocaleLowerCase("pt-PT").includes(term); });
+  $("command-empty").hidden = visibleCommands().length !== 0;
+  selectCommand(0);
+}
+function openCommands() {
+  const dialog = $("command-dialog");
+  if ($("share-dialog").open) return;
+  if (dialog.open) { dialog.close(); return; }
+  $("command-search").value = "";
+  filterCommands();
+  dialog.showModal();
+  $("command-search").focus();
+}
+function runCommand(action) {
+  $("command-dialog").close();
+  switch(action) {
+    case "chat": openChat(); break;
+    case "search": showSettings(false); showPanel(ui["search-panel"], ui["search-toggle"], true); ui.search.focus(); break;
+    case "privacy": openPrivacy(); break;
+    case "settings": showSettings(true); break;
+    case "share": openShare(); break;
+    case "theme": $("theme-toggle").click(); break;
+  }
+}
+$("command-open").addEventListener("click", openCommands);
+$("command-search").addEventListener("input", filterCommands);
+commandButtons.forEach(button => button.addEventListener("click", () => runCommand(button.dataset.command)));
+$("command-search").addEventListener("keydown", event => {
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault(); selectCommand(commandIndex + (event.key === "ArrowDown" ? 1 : -1));
+  } else if (event.key === "Enter") {
+    event.preventDefault(); visibleCommands()[commandIndex]?.click();
+  }
+});
+document.addEventListener("keydown", event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); openCommands(); }
+  if (event.key === "Escape" && !$("command-dialog").open && !$("share-dialog").open) {
+    if (pickerAnchor) closeEmoji();
+    else if (panelOpen(ui["search-toggle"])) ui["search-close"].click();
+    else if (panelOpen(ui["privacy-toggle"])) showPanel(ui.privacy, ui["privacy-toggle"], false);
+    else closeNav();
+  }
+});
 theme(preference("gdpr-chat-theme", "dark"));
 font(preference("gdpr-chat-font", "Segoe UI"));
 connect();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#131820">
+  <meta name="theme-color" content="#141414">
   <meta name="description" content="GDPR-Chat — chat local com deteção de dados pessoais.">
   <title>GDPR-Chat</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -24,64 +24,105 @@
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15a9 9 0 0 1-11-11A9 9 0 1 0 20 15Z"/></symbol>
     <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h15M4 15h15M11 4 7 20M17 4l-4 16"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m5 7 5 5-5 5M13 17h6"/><rect x="2.5" y="3.5" width="19" height="17" rx="3"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="m10 13 4-4M8 16l-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m4 0 2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(1 0)"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M2 12h5l3-7 4 14 3-7h5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8"/></symbol>
   </svg>
   <div class="shell">
     <header class="topbar">
-      <a class="brand" href="/" aria-label="GDPR-Chat"><span class="brand-icon"><svg><use href="#i-shield"/></svg></span><strong>GDPR<span>/</span>Chat</strong></a>
-      <span class="local-label">Rede local</span>
-      <div class="top-status"><span id="status-dot" class="status-dot"></span><span id="connection-status" role="status">A ligar...</span><button id="reconnect" type="button" class="text-button" hidden>Voltar a ligar</button></div>
+      <button id="mobile-nav" class="icon-button mobile-nav" type="button" aria-label="Abrir navegação" aria-expanded="false"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <a class="brand" href="/" aria-label="GDPR-Chat"><span class="brand-icon"><svg aria-hidden="true"><use href="#i-shield"/></svg></span><strong>gdpr<span class="brand-slash">/</span>chat</strong></a>
+      <span class="top-divider"></span>
+      <div class="breadcrumbs"><span>Workspace</span><svg aria-hidden="true"><use href="#i-arrow"/></svg><strong id="breadcrumb">Mensagens</strong></div>
+      <div class="top-right">
+        <button id="command-open" class="command-trigger" type="button"><svg aria-hidden="true"><use href="#i-search"/></svg><span>Pesquisa rápida</span><kbd>Ctrl K</kbd></button>
+        <div class="top-status"><span id="status-dot" class="status-dot"></span><span id="connection-status" role="status">A ligar...</span><button id="reconnect" type="button" class="text-button" hidden>Voltar a ligar</button></div>
+        <button id="share-open" class="button share-button" type="button"><svg aria-hidden="true"><use href="#i-link"/></svg><span>Partilhar</span></button>
+      </div>
     </header>
     <main class="workspace">
-      <nav class="rail" aria-label="Navegação">
-        <button id="nav-chat" class="rail-item active" type="button" aria-pressed="true"><svg><use href="#i-chat"/></svg><span>Mensagens</span></button>
-        <button id="nav-settings" class="rail-item" type="button" aria-pressed="false"><svg><use href="#i-settings"/></svg><span>Definições</span></button>
-        <div class="rail-bottom"><span class="avatar self">EU</span></div>
-      </nav>
-      <aside class="sidebar">
-        <div class="section-label">ESPAÇO DE TRABALHO</div>
-        <h1>Mensagens</h1>
-        <div class="section-label channels-label">CONVERSAS</div>
-        <button id="channel" class="channel active" type="button">
-          <span class="avatar">CG</span><span class="channel-copy"><strong>Chat local</strong><small id="preview">Conversa partilhada</small></span>
-        </button>
-        <div class="sidebar-footer"><span class="avatar self">EU</span><span><strong>Tu</strong><small>Rede local</small></span></div>
+      <aside class="navigation" id="navigation">
+        <nav class="rail" aria-label="Navegação principal">
+          <div class="rail-group">
+            <button id="nav-chat" class="rail-item active" type="button" title="Mensagens" aria-label="Mensagens" aria-pressed="true"><svg aria-hidden="true"><use href="#i-chat"/></svg></button>
+            <button id="nav-privacy" class="rail-item" type="button" title="Privacidade" aria-label="Privacidade" aria-pressed="false"><svg aria-hidden="true"><use href="#i-shield"/></svg></button>
+            <button id="nav-settings" class="rail-item" type="button" title="Definições" aria-label="Definições" aria-pressed="false"><svg aria-hidden="true"><use href="#i-settings"/></svg></button>
+          </div>
+          <div class="rail-bottom"><button id="theme-toggle" class="rail-item" type="button" title="Alternar tema" aria-label="Alternar tema"><svg aria-hidden="true"><use href="#i-sun"/></svg></button><span class="avatar self rail-avatar" title="A tua sessão">EU</span></div>
+        </nav>
+        <section class="sidebar" aria-label="Espaço de trabalho">
+          <div class="workspace-identity"><span class="workspace-symbol"><svg aria-hidden="true"><use href="#i-terminal"/></svg></span><div><strong>Local workspace</strong><small>Servidor Python</small></div><span class="workspace-tag">LAN</span></div>
+          <div class="sidebar-content">
+            <div class="sidebar-section"><span>WORKSPACE</span></div>
+            <button id="channel" class="channel active" type="button"><svg aria-hidden="true"><use href="#i-hash"/></svg><span class="channel-copy"><strong>Chat local</strong><small id="preview">Conversa partilhada</small></span><span class="channel-indicator"></span></button>
+            <button id="side-privacy" class="side-link" type="button"><svg aria-hidden="true"><use href="#i-shield"/></svg><span>Privacidade</span></button>
+            <button id="side-settings" class="side-link" type="button"><svg aria-hidden="true"><use href="#i-settings"/></svg><span>Definições</span></button>
+            <div class="sidebar-section network-label"><span>LIGAÇÃO</span></div>
+            <div class="network-info"><div><svg aria-hidden="true"><use href="#i-activity"/></svg><span>HTTP</span><strong id="sidebar-latency">—</strong></div><div><svg aria-hidden="true"><use href="#i-users"/></svg><span>Participantes</span><strong id="sidebar-members">0</strong></div><div><svg aria-hidden="true"><use href="#i-terminal"/></svg><span>TCP</span><strong>12340</strong></div></div>
+          </div>
+          <div class="sidebar-footer"><div class="local-note"><svg aria-hidden="true"><use href="#i-info"/></svg><span>Utiliza apenas uma rede de confiança.</span></div><div class="session-label"><span class="avatar self">EU</span><div><strong>Tu</strong><small>Sessão neste browser</small></div></div></div>
+        </section>
       </aside>
       <section id="chat-view" class="chat-view" aria-label="Chat local">
         <header class="chat-header">
-          <div class="channel-identity"><span class="avatar">CG</span><div><h2>Chat local</h2><span id="members">0 participantes</span></div></div>
+          <div class="channel-identity"><span class="channel-mark"><svg aria-hidden="true"><use href="#i-hash"/></svg></span><div><h1>Chat local</h1><span id="members">0 participantes</span></div></div>
           <div class="header-actions">
-            <button id="search-toggle" class="icon-button" type="button" aria-label="Pesquisar mensagens" aria-expanded="false"><svg><use href="#i-search"/></svg></button>
-            <button id="privacy-toggle" class="icon-button" type="button" aria-label="Privacidade" aria-expanded="false"><svg><use href="#i-panel"/></svg></button>
+            <button id="search-toggle" class="button quiet" type="button" aria-label="Pesquisar mensagens" aria-expanded="false"><svg aria-hidden="true"><use href="#i-search"/></svg><span>Pesquisar</span></button>
+            <button id="privacy-toggle" class="button quiet" type="button" aria-label="Painel de privacidade" aria-expanded="false"><svg aria-hidden="true"><use href="#i-panel"/></svg><span>Detalhes</span></button>
           </div>
         </header>
-        <div id="search-panel" class="search-panel" hidden><svg><use href="#i-search"/></svg><input id="search" type="search" placeholder="Pesquisar nesta conversa" aria-label="Pesquisar nesta conversa"><button id="search-close" class="icon-button" type="button" aria-label="Fechar pesquisa"><svg><use href="#i-close"/></svg></button></div>
-        <div id="scroll-area" class="scroll-area">
-          <div class="day-divider"><span>Hoje</span></div>
-          <div id="empty" class="empty-state"><span class="empty-icon"><svg><use href="#i-chat"/></svg></span><h3>O início da conversa</h3><p>Envia uma mensagem para começar.</p></div>
-          <div id="messages" class="messages" role="log" aria-live="polite"></div>
-        </div>
-        <aside id="privacy" class="privacy-panel" hidden>
-          <div class="privacy-heading"><h3>Privacidade</h3><button id="privacy-close" class="icon-button" type="button" aria-label="Fechar privacidade"><svg><use href="#i-close"/></svg></button></div>
-          <div class="stat"><span>Mensagens nesta sessão</span><strong id="message-count">0</strong></div>
-          <div class="stat"><span>Participantes</span><strong id="privacy-members">0</strong></div>
-          <div class="privacy-rule"><svg><use href="#i-shield"/></svg><div><strong>Deteção de dados pessoais</strong><p>E-mails, telefones portugueses e padrões de endereços IPv4 são filtrados pelo servidor.</p></div></div>
-          <p class="privacy-note">Rede local sem HTTPS. Não envies informações confidenciais.</p>
-        </aside>
-        <div class="composer-wrap">
-          <div id="feedback" class="feedback" role="alert" hidden></div>
-          <form id="composer" class="composer">
-            <div id="reply-preview" class="reply-preview" hidden><svg><use href="#i-reply"/></svg><div><strong id="reply-author"></strong><small id="reply-text"></small></div><button id="reply-close" type="button" class="icon-button" aria-label="Cancelar resposta"><svg><use href="#i-close"/></svg></button></div>
-            <label class="sr-only" for="draft">Mensagem</label><textarea id="draft" rows="2" placeholder="Enviar mensagem ao chat local..." maxlength="4096"></textarea>
-            <div class="composer-bottom"><button id="emoji-toggle" type="button" class="icon-button" aria-label="Inserir emoji" aria-expanded="false"><svg><use href="#i-smile"/></svg></button><span class="composer-hint">Enter para enviar</span><button id="send" class="send-button" type="submit" disabled aria-label="Enviar mensagem"><svg><use href="#i-send"/></svg></button></div>
-            <div id="emoji-picker" class="emoji-picker" hidden></div>
-          </form>
+        <div id="search-panel" class="search-panel" hidden><svg aria-hidden="true"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Pesquisar nesta conversa..." aria-label="Pesquisar nesta conversa"><span id="search-count" class="search-count"></span><button id="search-close" class="icon-button" type="button" aria-label="Fechar pesquisa"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+        <div class="chat-content">
+          <div class="conversation">
+            <div id="scroll-area" class="scroll-area">
+              <div id="day-divider" class="day-divider" hidden><span>Hoje</span></div>
+              <div id="empty" class="empty-state">
+                <div class="empty-art" aria-hidden="true"><div class="art-grid"></div><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="art-node art-browser"><svg aria-hidden="true"><use href="#i-chat"/></svg></div><div class="art-track"><i></i></div><div class="art-node art-shield"><svg aria-hidden="true"><use href="#i-shield"/></svg></div><div class="art-track"><i></i></div><div class="art-node art-terminal"><svg aria-hidden="true"><use href="#i-terminal"/></svg></div><span class="art-label art-left">HTTP</span><span class="art-label art-right">TCP</span></div>
+                <div class="empty-copy"><span class="eyebrow"># CHAT LOCAL</span><h3>O início da conversa.</h3><p>Envia uma mensagem ou partilha o endereço com alguém na mesma rede.</p><button id="empty-share" class="button" type="button"><svg aria-hidden="true"><use href="#i-link"/></svg> Partilhar endereço</button></div>
+              </div>
+              <div id="messages" class="messages" role="log" aria-live="polite"></div>
+            </div>
+            <button id="jump-bottom" class="button jump-bottom" type="button" hidden><svg aria-hidden="true"><use href="#i-down"/></svg><span>Mensagens recentes</span></button>
+            <div class="composer-wrap">
+              <div id="feedback" class="feedback" role="alert" hidden></div>
+              <form id="composer" class="composer">
+                <div id="reply-preview" class="reply-preview" hidden><svg aria-hidden="true"><use href="#i-reply"/></svg><div><strong id="reply-author"></strong><small id="reply-text"></small></div><button id="reply-close" type="button" class="icon-button" aria-label="Cancelar resposta"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+                <label class="sr-only" for="draft">Mensagem</label><textarea id="draft" rows="2" placeholder="Mensagem em #chat-local" maxlength="4096"></textarea>
+                <div class="composer-bottom"><button id="emoji-toggle" type="button" class="icon-button" aria-label="Inserir emoji" aria-expanded="false"><svg aria-hidden="true"><use href="#i-smile"/></svg></button><span class="composer-separator"></span><span id="draft-count" class="draft-count">0 / 4096 B</span><span class="composer-hint"><kbd>Enter</kbd> para enviar</span><button id="send" class="send-button" type="submit" disabled aria-label="Enviar mensagem"><span>Enviar</span><svg aria-hidden="true"><use href="#i-send"/></svg></button></div>
+                <div id="emoji-picker" class="emoji-picker" hidden></div>
+              </form>
+              <div class="composer-footer"><svg aria-hidden="true"><use href="#i-shield"/></svg><span>Filtro de dados pessoais no servidor</span><span class="footer-end">HTTP local · sem TLS</span></div>
+            </div>
+          </div>
+          <aside id="privacy" class="privacy-panel" hidden>
+            <div class="privacy-heading"><div><span class="eyebrow">INSPEÇÃO</span><h2>Detalhes da sessão</h2></div><button id="privacy-close" class="icon-button" type="button" aria-label="Fechar privacidade"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+            <div class="inspector-section"><div class="inspector-title">Atividade</div><div class="stat"><span>Mensagens nesta sessão</span><strong id="message-count">0</strong></div><div class="stat"><span>Participantes</span><strong id="privacy-members">0</strong></div><div class="stat"><span>Envios bloqueados (teus)</span><strong id="blocked-count">0</strong></div><div class="stat"><span>Resposta HTTP</span><strong id="privacy-latency">—</strong></div></div>
+            <div class="inspector-section"><div class="inspector-title">Regras do servidor</div><div class="rule-row"><span class="rule-icon">@</span><div><strong>Endereços de e-mail</strong><small>Deteção por padrão</small></div><svg aria-hidden="true"><use href="#i-shield"/></svg></div><div class="rule-row"><span class="rule-icon">+351</span><div><strong>Telefones</strong><small>Formato português</small></div><svg aria-hidden="true"><use href="#i-shield"/></svg></div><div class="rule-row"><span class="rule-icon">IP</span><div><strong>Endereços IPv4</strong><small>Deteção por padrão</small></div><svg aria-hidden="true"><use href="#i-shield"/></svg></div></div>
+            <div class="inspector-section"><div class="inspector-title">Transporte</div><div class="stat"><span>Browser</span><code>HTTP :8080</code></div><div class="stat"><span>Consola</span><code>TCP :12340</code></div><p class="privacy-note"><svg aria-hidden="true"><use href="#i-info"/></svg><span>Sem autenticação nem TLS. Não envies informações confidenciais.</span></p></div>
+          </aside>
         </div>
       </section>
       <section id="settings-view" class="settings-view" hidden>
-        <header><span class="section-label">PREFERÊNCIAS</span><h1>Definições</h1><p>Personaliza a aparência do chat neste browser.</p></header>
-        <div class="settings-card"><h2>Aparência</h2><p>Escolhe o tema da interface.</p><div class="theme-options"><button type="button" data-theme-choice="light"><svg><use href="#i-sun"/></svg>Claro</button><button type="button" data-theme-choice="dark"><svg><use href="#i-moon"/></svg>Escuro</button></div><label for="font">Tipo de letra</label><select id="font"><option>Segoe UI</option><option>Arial</option><option>Verdana</option><option>Georgia</option><option>Consolas</option></select></div>
+        <div class="settings-inner"><header class="settings-header"><span class="eyebrow">WORKSPACE / PREFERÊNCIAS</span><h1>Definições</h1><p>Personaliza a tua experiência neste browser.</p></header>
+          <div class="settings-section"><div class="settings-description"><h2>Aparência</h2><p>Escolhe o tema da interface.</p></div><div class="theme-options"><button type="button" data-theme-choice="light"><span class="theme-preview light"><i></i><b></b><em></em></span><span><svg aria-hidden="true"><use href="#i-sun"/></svg> Claro</span></button><button type="button" data-theme-choice="dark"><span class="theme-preview dark"><i></i><b></b><em></em></span><span><svg aria-hidden="true"><use href="#i-moon"/></svg> Escuro</span></button></div></div>
+          <div class="settings-section"><div class="settings-description"><h2>Tipografia</h2><p>Fonte usada em toda a interface.</p></div><div class="font-setting"><label class="sr-only" for="font">Tipo de letra</label><select id="font"><option>Segoe UI</option><option>Arial</option><option>Verdana</option><option>Georgia</option><option>Consolas</option></select><div id="font-sample" class="font-sample">Aa<span>O início da conversa.</span></div></div></div>
+          <div class="settings-section"><div class="settings-description"><h2>Movimento</h2><p>Transições, menus e microinterações.</p></div><label class="switch-row"><span>Reduzir animações</span><input id="reduce-motion" type="checkbox" role="switch"><span class="switch"></span></label></div>
+          <div class="settings-section"><div class="settings-description"><h2>Atalhos</h2><p>Navegação por teclado.</p></div><div class="shortcut-list"><div><span>Pesquisa rápida</span><kbd>Ctrl K</kbd></div><div><span>Enviar mensagem</span><kbd>Enter</kbd></div><div><span>Fechar menu</span><kbd>Esc</kbd></div></div></div>
+        </div>
       </section>
     </main>
+    <footer class="statusbar"><span class="status-product">GDPR / CHAT</span><span class="status-divider"></span><span>Rede local</span><span class="status-spacer"></span><span id="bottom-latency">HTTP —</span><span class="status-divider"></span><span>TCP 12340</span></footer>
   </div>
+  <div id="nav-scrim" class="nav-scrim" hidden></div>
+  <dialog id="share-dialog" class="modal"><div class="modal-header"><span class="modal-icon"><svg aria-hidden="true"><use href="#i-link"/></svg></span><button class="icon-button" data-close-dialog="share-dialog" type="button" aria-label="Fechar"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div><h2>Partilhar o chat</h2><p>Envia o endereço do servidor a alguém na mesma rede.</p><label for="share-address">Endereço HTTP</label><div class="copy-field"><input id="share-address" type="text" spellcheck="false" aria-describedby="share-help"><button id="copy-address" class="button" type="button"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar</span></button></div><p id="share-help" class="dialog-note"></p><div class="modal-footer"><span id="copy-feedback" role="status"></span><button class="button" data-close-dialog="share-dialog" type="button">Fechar</button></div></dialog>
+  <dialog id="command-dialog" class="command-dialog"><div class="command-input"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="command-search" placeholder="Pesquisar uma ação..." aria-label="Pesquisar uma ação"><kbd>Esc</kbd></div><div class="command-results" id="command-results"><div class="eyebrow">AÇÕES</div><button type="button" data-command="chat"><svg aria-hidden="true"><use href="#i-chat"/></svg><span>Abrir mensagens</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button><button type="button" data-command="search"><svg aria-hidden="true"><use href="#i-search"/></svg><span>Pesquisar mensagens</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button><button type="button" data-command="privacy"><svg aria-hidden="true"><use href="#i-shield"/></svg><span>Detalhes da sessão</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button><button type="button" data-command="settings"><svg aria-hidden="true"><use href="#i-settings"/></svg><span>Definições</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button><button type="button" data-command="share"><svg aria-hidden="true"><use href="#i-link"/></svg><span>Partilhar endereço</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button><button type="button" data-command="theme"><svg aria-hidden="true"><use href="#i-sun"/></svg><span>Alternar tema</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button><p id="command-empty" hidden>Sem ações correspondentes.</p></div><div class="command-footer"><span><kbd>↑</kbd> <kbd>↓</kbd> Navegar</span><span><kbd>Enter</kbd> Selecionar</span></div></dialog>
 </body>
 </html>
