@@ -15,6 +15,8 @@ let generation = 0;
 let pollTimer = null;
 let sending = false;
 let connecting = false;
+let settingsOpen = false;
+const pageAnimations = new Map();
 let reply = null;
 let reactionTarget = null;
 let blockedCount = 0;
@@ -88,6 +90,7 @@ function status(text, online = false) {
   ui["connection-status"].textContent = text;
   ui["status-dot"].classList.toggle("online", online);
   ui.reconnect.hidden = online || connecting;
+  filterMessages();
   updateSend();
 }
 function members(count) {
@@ -235,7 +238,10 @@ function filterMessages() {
     msg.node.hidden = !(msg.author + " " + msg.text).toLocaleLowerCase("pt-PT").includes(search);
     if (!msg.node.hidden) visible++;
   }
-  ui.empty.hidden = visible !== 0;
+  const loading = connecting && messages.length === 0;
+  $("connection-skeleton").hidden = !loading;
+  ui["scroll-area"].setAttribute("aria-busy", String(loading));
+  ui.empty.hidden = loading || visible !== 0;
   $("day-divider").hidden = visible === 0;
   $("search-count").textContent = search ? visible + " resultado" + (visible === 1 ? "" : "s") : "";
   ui.empty.querySelector("h3").textContent = search ? "Nenhuma mensagem encontrada" : "Começa uma conversa.";
@@ -516,7 +522,7 @@ function showPanel(panel, button, visible) {
   if (panel === ui.privacy || panel === ui["search-panel"]) syncNavigation();
 }
 function syncNavigation() {
-  const settings = !ui["settings-view"].hidden;
+  const settings = settingsOpen;
   const privacy = !settings && panelOpen(ui["privacy-toggle"]);
   const search = !settings && !privacy && panelOpen(ui["search-toggle"]);
   const states = [[ui.channel, !settings && !privacy && !search], [ui["search-toggle"], search], [ui["privacy-toggle"], privacy], [ui["nav-settings"], settings]];
@@ -528,17 +534,77 @@ function syncNavigation() {
     } else if (button === ui["nav-settings"]) button.setAttribute("aria-pressed", String(selected));
   }
 }
+// The logical page changes synchronously. The outgoing page is inert while
+// it animates out, so menus and focus cannot interact with an inactive view.
+function switchPage(show) {
+  const incoming = show ? ui["settings-view"] : ui["chat-view"];
+  const outgoing = show ? ui["chat-view"] : ui["settings-view"];
+  const direction = show ? 1 : -1;
+  const motion = !reduceMotion() && typeof incoming.animate === "function";
+  const snapshots = new Map();
+  for (const page of [incoming,outgoing]) {
+    const running = pageAnimations.get(page);
+    if (motion && running && !page.hidden) {
+      const current = getComputedStyle(page);
+      snapshots.set(page,{opacity:current.opacity,transform:current.transform});
+    }
+    if (running) { running.onfinish = null; running.cancel(); }
+    pageAnimations.delete(page);
+    page.classList.remove("page-incoming","page-outgoing");
+  }
+  if (outgoing.contains(document.activeElement)) {
+    (show ? ui["nav-settings"] : ui.channel).focus({preventScroll:true});
+  }
+  incoming.hidden = false;
+  incoming.inert = false;
+  incoming.removeAttribute("aria-hidden");
+  outgoing.inert = true;
+  outgoing.setAttribute("aria-hidden","true");
+  if (!motion) {
+    outgoing.hidden = true;
+    return;
+  }
+  const outgoingWasHidden = outgoing.hidden;
+  incoming.classList.add("page-incoming");
+  outgoing.classList.add("page-outgoing");
+  const enter = incoming.animate([
+    snapshots.get(incoming) || {opacity:0,transform:"translateY("+(direction*9)+"px) scale(.993)"},
+    {opacity:1,transform:"none"}
+  ],{duration:320,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
+  pageAnimations.set(incoming,enter);
+  enter.onfinish = () => {
+    if (pageAnimations.get(incoming) !== enter) return;
+    pageAnimations.delete(incoming);
+    incoming.classList.remove("page-incoming");
+    enter.cancel();
+  };
+  if (!outgoingWasHidden) {
+    const leave = outgoing.animate([
+      snapshots.get(outgoing) || {opacity:1,transform:"none"},
+      {opacity:0,transform:"translateY("+(-direction*7)+"px) scale(.995)"}
+    ],{duration:230,easing:"cubic-bezier(.4,0,.3,1)",fill:"both"});
+    pageAnimations.set(outgoing,leave);
+    leave.onfinish = () => {
+      if (pageAnimations.get(outgoing) !== leave) return;
+      pageAnimations.delete(outgoing);
+      outgoing.hidden = true;
+      outgoing.classList.remove("page-outgoing");
+      leave.cancel();
+    };
+  } else outgoing.classList.remove("page-outgoing");
+}
 function showSettings(show) {
+  if (settingsOpen === show) return;
   closeMessageMenu();
   closeEmoji();
+  settingsOpen = show;
   if (show) {
     showPanel(ui.privacy, ui["privacy-toggle"], false);
     showPanel(ui["search-panel"], ui["search-toggle"], false);
     ui.search.value = "";
     filterMessages();
   }
-  ui["chat-view"].hidden = show;
-  ui["settings-view"].hidden = !show;
+  switchPage(show);
   syncNavigation();
 }
 function openChat() {
@@ -658,7 +724,7 @@ ui["emoji-toggle"].addEventListener("click", () => toggleEmoji());
 ui["reply-close"].addEventListener("click", closeReply);
 ui.search.addEventListener("input", filterMessages);
 ui["search-toggle"].addEventListener("click", () => {
-  if (!ui["settings-view"].hidden) showSettings(false);
+  if (settingsOpen) showSettings(false);
   const open = !panelOpen(ui["search-toggle"]);
   showPanel(ui["search-panel"], ui["search-toggle"], open);
   if (open) ui.search.focus();
@@ -670,7 +736,7 @@ ui["search-close"].addEventListener("click", () => {
   filterMessages();
 });
 ui["privacy-toggle"].addEventListener("click", () => {
-  if (!ui["settings-view"].hidden) showSettings(false);
+  if (settingsOpen) showSettings(false);
   showPanel(ui.privacy, ui["privacy-toggle"], !panelOpen(ui["privacy-toggle"]));
 });
 ui["privacy-close"].addEventListener("click", () => showPanel(ui.privacy, ui["privacy-toggle"], false));

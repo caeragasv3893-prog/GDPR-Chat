@@ -788,3 +788,49 @@ body { background:var(--canvas); }
 :root[data-reduce-motion=true] .empty-icon .hover-dot {
   transition:none!important;transform:none!important;opacity:1!important;
 }
+
+
+/* Connection skeleton — no fabricated chat messages and no artificial delay. */
+.connection-skeleton {
+  flex:1;min-height:180px;display:grid;place-items:center;
+  text-align:center;padding:24px 0;
+}
+.skeleton-content {
+  width:min(255px,100%);display:flex;flex-direction:column;align-items:center;
+  gap:12px;
+}
+.skeleton-dots {
+  width:82px;height:43px;fill:currentColor;stroke:none;color:var(--text);
+  margin-bottom:12px;
+}
+.skeleton-dots circle {
+  transform-box:fill-box;transform-origin:center;
+  animation:connection-dot-wave 1.45s ease-in-out infinite;
+  animation-delay:var(--phase);
+}
+.skeleton-line {
+  display:block;height:12px;border-radius:20px;
+  background:color-mix(in srgb,var(--text) 9%,transparent);
+  animation:connection-line-wave 1.45s ease-in-out infinite;
+}
+.skeleton-line-primary {width:86%;height:23px;}
+.skeleton-line-secondary {width:56%;animation-delay:170ms;}
+@keyframes connection-dot-wave {
+  0%,100% {opacity:.22;transform:scale(.75)}
+  38% {opacity:1;transform:scale(1)}
+  65% {opacity:.4;transform:scale(.85)}
+}
+@keyframes connection-line-wave {
+  0%,100% {opacity:.55}
+  45% {opacity:1}
+}
+/* Both pages occupy the same grid cell; only the active page is interactive. */
+.workspace {isolation:isolate;}
+.chat-view,.settings-view {animation:none;}
+.chat-view.page-incoming,.settings-view.page-incoming {z-index:2;}
+.chat-view.page-outgoing,.settings-view.page-outgoing {z-index:1;pointer-events:none;}
+@media (prefers-reduced-motion:reduce) {
+  .skeleton-dots circle,.skeleton-line {animation:none!important;opacity:.65;}
+}
+:root[data-reduce-motion=true] .skeleton-dots circle,
+:root[data-reduce-motion=true] .skeleton-line {animation:none!important;opacity:.65;}
