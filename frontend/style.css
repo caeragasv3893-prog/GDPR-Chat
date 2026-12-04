@@ -159,12 +159,13 @@ dialog { background:var(--bg);color:var(--text);border:1px solid var(--strong);b
 .empty-copy { max-width: 430px; padding: 8px; }
 .empty-copy h3 { font-size: clamp(24px, 2.4vw, 31px); letter-spacing: -.055em; }
 .empty-copy p { margin-top: 9px; font-size: 14px; }
-.glyph-back { stroke: var(--muted); opacity: .46; transform-origin: 50% 50%; animation: glyph-back-in .55s var(--ease) both; }
-.glyph-front { fill: var(--bg); stroke: var(--text); stroke-dasharray: 180; animation: glyph-draw .7s var(--ease) both; }
-.glyph-detail { stroke: var(--secondary); stroke-dasharray: 40; animation: glyph-detail-in .5s .18s var(--ease) both; }
-@keyframes glyph-back-in { from { opacity:0; transform:translate(-5px,-6px) scale(.93); } to { opacity:.46; transform:none; } }
-@keyframes glyph-draw { from { stroke-dashoffset:180; opacity:.2; } to { stroke-dashoffset:0; opacity:1; } }
-@keyframes glyph-detail-in { from { stroke-dashoffset:40; opacity:0; } to { stroke-dashoffset:0; opacity:1; } }
+.empty-glyph .chat-silhouette { fill:var(--text);stroke:none;transform-origin:50% 50%;animation:chat-symbol-in .48s var(--ease) both; }
+.empty-glyph .chat-dots rect { fill:var(--bg);stroke:none;transform-box:fill-box;transform-origin:center;animation:chat-dot-in .32s var(--ease) both; }
+.empty-glyph .chat-dots rect:nth-child(1) { animation-delay:.12s; }
+.empty-glyph .chat-dots rect:nth-child(2) { animation-delay:.18s; }
+.empty-glyph .chat-dots rect:nth-child(3) { animation-delay:.24s; }
+@keyframes chat-symbol-in { from {opacity:0;transform:translateY(5px) scale(.86)} to {opacity:1;transform:none} }
+@keyframes chat-dot-in { from {opacity:0;transform:translateY(2px) scale(.5)} to {opacity:1;transform:none} }
 
 /* Flat navigation: the selected channel uses a single moving emphasis. */
 .channel { position:relative; padding-left:12px; }
