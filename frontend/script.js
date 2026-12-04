@@ -32,7 +32,7 @@ let feedbackTimer = null;
 // Correspondem aos padrões usados no detection.py original (incluindo Unicode).
 const privacyPatterns = [
   { type: "E-mail", replacement: "[e-mail ocultado]", pattern: /[\p{L}\p{N}_.-]+@[\p{L}\p{N}_.-]+\.[\p{L}\p{N}_]+/gu },
-  { type: "Telefone", replacement: "[telefone ocultado]", pattern: /(?:\+351[\s.-]?)?9\p{Nd}{2}[\s.-]?\p{Nd}{3}[\s.-]?\p{Nd}{3}/gu },
+  { type: "Telefone", replacement: "[telefone ocultado]", pattern: /(?<![\p{Nd}+])(?<!\p{Nd}[.\-])(?:\(?(?:\+|00)\s*[1-9](?:[\s().\-]*\p{Nd}){7,14}\)?|(?!\(?\p{Nd}{1,3}(?:\.\p{Nd}{1,3}){3}(?!\p{Nd}))\(?(?:351[\s().\-]*[23789](?:[\s().\-]*\p{Nd}){8}|\p{Nd}(?:[\s().\-]*\p{Nd}){9,10}|[23789](?:[\s().\-]*\p{Nd}){8})\)?)(?!\p{Nd}|[.\-]\p{Nd})/gu },
   { type: "Endereço IP", replacement: "[IP ocultado]", pattern: /(?<![\p{L}\p{N}_])(?:\p{Nd}{1,3}\.){3}\p{Nd}{1,3}(?![\p{L}\p{N}_])/gu }
 ];
 function normalizeMessage(text) {
