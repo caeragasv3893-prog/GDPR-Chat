@@ -682,3 +682,32 @@ body { background:var(--canvas); }
 .draft-privacy.is-confirmed .privacy-shield { fill:none; }
 .composer.redaction-confirmed:not(.has-sensitive) { border-color:var(--strong);box-shadow:var(--inset),0 2px 8px #0000000b; }
 .draft-privacy.privacy-exiting { pointer-events:none; }
+
+
+/* Send control: a precise matte key with a rounded dot-matrix arrow. */
+.composer .send-button {
+  width:44px;height:44px;min-width:44px;
+  padding:0;border:0;border-radius:50%;
+  box-shadow:none;background:var(--accent);color:var(--ink);
+  outline:none;filter:none;
+  transition:background-color .2s,color .2s,transform .2s var(--ease);
+}
+.composer .send-button .send-glyph {
+  width:25px;height:25px;fill:currentColor;stroke:none;
+  transform:none;transition:transform .24s var(--ease);
+}
+.composer .send-button:disabled {
+  color:var(--muted);background:var(--raised);opacity:1;
+  box-shadow:none;border:0;
+}
+.composer .send-button:not(:disabled):hover {
+  filter:none;box-shadow:none;background:color-mix(in srgb,var(--accent) 87%,var(--muted));
+}
+.composer .send-button:not(:disabled):hover svg {transform:translateY(-1.5px);}
+.composer .send-button:not(:disabled):active {transform:scale(.91);}
+.composer .send-button:focus-visible {outline:2px solid var(--secondary);outline-offset:3px;}
+.composer .send-button.sending .send-glyph {animation:send-dots-pulse .65s ease-in-out infinite;}
+@keyframes send-dots-pulse {50%{opacity:.55;transform:translateY(-2px);}}
+@media(max-width:760px){.composer .send-button{width:42px;height:42px;min-width:42px}}
+@media(prefers-reduced-motion:reduce){.composer .send-button,.composer .send-button .send-glyph{animation:none!important;transition:none!important}}
+:root[data-reduce-motion=true] .composer .send-button,:root[data-reduce-motion=true] .composer .send-button .send-glyph{animation:none!important;transition:none!important}
