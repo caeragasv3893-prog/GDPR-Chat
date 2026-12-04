@@ -6,7 +6,7 @@ const ui = Object.fromEntries([
   "messages", "empty", "preview", "message-count", "scroll-area", "draft", "send",
   "composer", "feedback", "search", "search-panel", "search-toggle", "search-close",
   "privacy", "privacy-toggle", "privacy-close", "emoji-toggle", "emoji-picker",
-  "reply-preview", "reply-author", "reply-text", "reply-close", "nav-chat",
+  "reply-preview", "reply-author", "reply-text", "reply-close",
   "nav-settings", "chat-view", "settings-view", "channel", "font"
 ].map((id) => [id, $(id)]));
 
@@ -19,7 +19,6 @@ let reply = null;
 let reactionTarget = null;
 let blockedCount = 0;
 let pickerAnchor = null;
-let commandIndex = 0;
 const panelAnimations = new WeakMap();
 const reduceMotion = () => document.documentElement.dataset.reduceMotion === "true" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const messages = [];
@@ -44,7 +43,6 @@ async function request(route, body = {}, keepalive = false) {
 
 function status(text, online = false) {
   ui["connection-status"].textContent = text;
-  $("overview-status").textContent = text.replace("...", "");
   ui["status-dot"].classList.toggle("online", online);
   ui.reconnect.hidden = online || connecting;
   updateSend();
@@ -52,8 +50,6 @@ function status(text, online = false) {
 function members(count) {
   ui.members.textContent = count + (count === 1 ? " participante" : " participantes");
   ui["privacy-members"].textContent = count;
-  $("sidebar-members").textContent = count;
-  $("overview-members").textContent = count;
 }
 function feedback(text = "") {
   ui.feedback.hidden = !text;
@@ -64,6 +60,7 @@ function updateSend() {
   ui.send.disabled = !token || sending || !bytes || bytes > 4096;
   $("draft-count").textContent = bytes + " / 4096 B";
   $("draft-count").classList.toggle("over-limit", bytes > 4096);
+  $("draft-count").hidden = bytes < 3600;
   ui.send.classList.toggle("sending", sending);
   ui.send.setAttribute("aria-busy", String(sending));
   ui.draft.style.height = "auto";
@@ -103,11 +100,7 @@ function filterMessages() {
   ui.empty.hidden = visible !== 0;
   $("day-divider").hidden = visible === 0;
   $("search-count").textContent = search ? visible + " resultado" + (visible === 1 ? "" : "s") : "";
-  ui.empty.querySelector(".empty-art").hidden = Boolean(search);
-  $("session-overview").hidden = Boolean(search);
-  ui.empty.querySelector(".eyebrow").hidden = Boolean(search);
-  $("empty-share").hidden = Boolean(search);
-  ui.empty.querySelector("h3").replaceChildren(...(search ? [document.createTextNode("Nenhuma mensagem encontrada")] : [document.createTextNode("Começa uma conversa"), element("span", "display-period", ".")]));
+  ui.empty.querySelector("h3").textContent = search ? "Nenhuma mensagem encontrada" : "Começa uma conversa.";
   ui.empty.querySelector("p").textContent = search ? "Experimenta outro termo." : "Envia uma mensagem para começar.";
 }
 
@@ -299,16 +292,9 @@ function showPanel(panel, button, visible) {
 }
 function syncNavigation() {
   const settings = !ui["settings-view"].hidden;
-  const privacy = !settings && panelOpen(ui["privacy-toggle"]);
-  const states = [[ui["nav-chat"], !settings && !privacy], [$("nav-privacy"), privacy], [ui["nav-settings"], settings]];
-  for (const [button, active] of states) {
-    button.classList.toggle("active", active);
-    button.setAttribute("aria-pressed", String(active));
-  }
-  ui.channel.classList.toggle("active", !settings && !privacy);
-  $("side-privacy").classList.toggle("active", privacy);
-  $("side-settings").classList.toggle("active", settings);
-  $("breadcrumb").textContent = settings ? "Definições" : privacy ? "Privacidade" : "Mensagens";
+  ui["nav-settings"].classList.toggle("active", settings);
+  ui["nav-settings"].setAttribute("aria-pressed", String(settings));
+  ui.channel.classList.toggle("active", !settings);
 }
 function showSettings(show) {
   closeEmoji();
@@ -321,16 +307,9 @@ function openChat() {
   showSettings(false);
   showPanel(ui.privacy, ui["privacy-toggle"], false);
 }
-function openPrivacy() {
-  showSettings(false);
-  showPanel(ui.privacy, ui["privacy-toggle"], true);
-}
 function setLatency(value) {
   const text = value === null ? "—" : value + " ms";
-  $("sidebar-latency").textContent = text;
-  $("overview-latency").textContent = text;
   $("privacy-latency").textContent = text;
-  $("bottom-latency").textContent = "HTTP " + text;
 }
 function updateJump() {
   const area = ui["scroll-area"];
@@ -350,7 +329,7 @@ function theme(value) {
     button.classList.toggle("active", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
-  $("theme-toggle").replaceChildren(icon(chosen === "dark" ? "sun" : "moon"));
+  $("theme-toggle").replaceChildren(icon(chosen === "dark" ? "sun" : "moon"), element("span", "", chosen === "dark" ? "Tema claro" : "Tema escuro"));
   document.querySelector('meta[name="theme-color"]').content = chosen === "dark" ? "#141414" : "#f7f7f5";
   savePreference("gdpr-chat-theme", chosen);
 }
@@ -387,7 +366,6 @@ ui["search-close"].addEventListener("click", () => {
 });
 ui["privacy-toggle"].addEventListener("click", () => showPanel(ui.privacy, ui["privacy-toggle"], !panelOpen(ui["privacy-toggle"])));
 ui["privacy-close"].addEventListener("click", () => showPanel(ui.privacy, ui["privacy-toggle"], false));
-ui["nav-chat"].addEventListener("click", openChat);
 ui.channel.addEventListener("click", openChat);
 ui["nav-settings"].addEventListener("click", () => showSettings(true));
 ui.font.addEventListener("change", () => font(ui.font.value));
@@ -415,9 +393,6 @@ $("mobile-nav").addEventListener("click", () => {
   $("nav-scrim").hidden = !open;
 });
 $("nav-scrim").addEventListener("click", closeNav);
-$("nav-privacy").addEventListener("click", openPrivacy);
-$("side-privacy").addEventListener("click", openPrivacy);
-$("side-settings").addEventListener("click", () => showSettings(true));
 $("theme-toggle").addEventListener("click", () => theme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
 function setMotion(value) {
   document.documentElement.dataset.reduceMotion = String(value);
@@ -458,7 +433,6 @@ function openShare() {
   $("share-address").select();
 }
 $("share-open").addEventListener("click", openShare);
-$("empty-share").addEventListener("click", openShare);
 $("copy-address").addEventListener("click", async () => {
   const input = $("share-address");
   try {
@@ -474,60 +448,21 @@ $("copy-address").addEventListener("click", async () => {
   }
 });
 document.querySelectorAll("[data-close-dialog]").forEach(button => button.addEventListener("click", () => $(button.dataset.closeDialog).close()));
-for (const dialog of [$("share-dialog"), $("command-dialog")]) {
+for (const dialog of [$("share-dialog")]) {
   dialog.addEventListener("click", (event) => {
     if (event.target !== dialog) return;
     const rect = dialog.getBoundingClientRect();
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
   });
 }
-const commandButtons = [...document.querySelectorAll("[data-command]")];
-function visibleCommands() { return commandButtons.filter(button => !button.hidden); }
-function selectCommand(index) {
-  const buttons = visibleCommands();
-  commandIndex = buttons.length ? (index + buttons.length) % buttons.length : 0;
-  commandButtons.forEach(button => button.classList.toggle("active", button === buttons[commandIndex]));
-}
-function filterCommands() {
-  const term = $("command-search").value.toLocaleLowerCase("pt-PT").trim();
-  commandButtons.forEach(button => { button.hidden = !button.textContent.toLocaleLowerCase("pt-PT").includes(term); });
-  $("command-empty").hidden = visibleCommands().length !== 0;
-  selectCommand(0);
-}
-function openCommands() {
-  const dialog = $("command-dialog");
-  if ($("share-dialog").open) return;
-  if (dialog.open) { dialog.close(); return; }
-  $("command-search").value = "";
-  filterCommands();
-  dialog.showModal();
-  morphDialog(dialog, $("command-open"));
-  $("command-search").focus();
-}
-function runCommand(action) {
-  $("command-dialog").close();
-  switch(action) {
-    case "chat": openChat(); break;
-    case "search": showSettings(false); showPanel(ui["search-panel"], ui["search-toggle"], true); ui.search.focus(); break;
-    case "privacy": openPrivacy(); break;
-    case "settings": showSettings(true); break;
-    case "share": openShare(); break;
-    case "theme": $("theme-toggle").click(); break;
-  }
-}
-$("command-open").addEventListener("click", openCommands);
-$("command-search").addEventListener("input", filterCommands);
-commandButtons.forEach(button => button.addEventListener("click", () => runCommand(button.dataset.command)));
-$("command-search").addEventListener("keydown", event => {
-  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-    event.preventDefault(); selectCommand(commandIndex + (event.key === "ArrowDown" ? 1 : -1));
-  } else if (event.key === "Enter") {
-    event.preventDefault(); visibleCommands()[commandIndex]?.click();
-  }
-});
 document.addEventListener("keydown", event => {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); openCommands(); }
-  if (event.key === "Escape" && !$("command-dialog").open && !$("share-dialog").open) {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !$("share-dialog").open) {
+    event.preventDefault();
+    showSettings(false);
+    showPanel(ui["search-panel"], ui["search-toggle"], true);
+    ui.search.focus();
+  }
+  if (event.key === "Escape" && !$("share-dialog").open) {
     if (pickerAnchor) closeEmoji();
     else if (panelOpen(ui["search-toggle"])) ui["search-close"].click();
     else if (panelOpen(ui["privacy-toggle"])) showPanel(ui.privacy, ui["privacy-toggle"], false);
