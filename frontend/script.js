@@ -22,6 +22,49 @@ let pickerAnchor = null;
 const panelAnimations = new WeakMap();
 const reduceMotion = () => document.documentElement.dataset.reduceMotion === "true" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const messages = [];
+let sensitiveDraft = [];
+let menuTarget = null;
+let menuInvoker = null;
+let soundEnabled = false;
+let audioContext = null;
+let feedbackTimer = null;
+// Pré-validação local. O servidor continua a ser a autoridade final.
+// Correspondem aos padrões usados no detection.py original (incluindo Unicode).
+const privacyPatterns = [
+  { type: "E-mail", replacement: "[e-mail ocultado]", pattern: /[\p{L}\p{N}_.-]+@[\p{L}\p{N}_.-]+\.[\p{L}\p{N}_]+/gu },
+  { type: "Telefone", replacement: "[telefone ocultado]", pattern: /(?:\+351[\s.-]?)?9\p{Nd}{2}[\s.-]?\p{Nd}{3}[\s.-]?\p{Nd}{3}/gu },
+  { type: "Endereço IP", replacement: "[IP ocultado]", pattern: /(?<![\p{L}\p{N}_])(?:\p{Nd}{1,3}\.){3}\p{Nd}{1,3}(?![\p{L}\p{N}_])/gu }
+];
+function normalizeMessage(text) {
+  return text.trim().replace(/[\r\n\t]+/g, " ");
+}
+function findSensitive(text) {
+  const found = [];
+  for (const rule of privacyPatterns) {
+    for (const match of text.matchAll(rule.pattern)) {
+      found.push({ start: match.index, end: match.index + match[0].length, type: rule.type, replacement: rule.replacement });
+    }
+  }
+  return found.sort((a,b) => a.start-b.start || b.end-a.end);
+}
+function redactSensitive(text) {
+  const spans = [];
+  for (const match of findSensitive(text)) {
+    const last = spans[spans.length-1];
+    if (last && match.start < last.end) {
+      last.end = Math.max(last.end, match.end);
+      if (last.replacement !== match.replacement) last.replacement = "[dados ocultados]";
+    } else spans.push({...match});
+  }
+  let result = "", cursor = 0;
+  for (const span of spans) {
+    result += text.slice(cursor, span.start) + span.replacement;
+    cursor = span.end;
+  }
+  return result + text.slice(cursor);
+}
+
+
 const emojis = ["😀", "😂", "😊", "🤔", "😎", "😭", "👍", "👎", "❤️", "🔥", "🎉", "👏", "🙏", "✅", "👀", "🚀", "✨", "💯"];
 
 async function request(route, body = {}, keepalive = false) {
@@ -52,12 +95,44 @@ function members(count) {
   ui["privacy-members"].textContent = count;
 }
 function feedback(text = "") {
+  clearTimeout(feedbackTimer);
   ui.feedback.hidden = !text;
   ui.feedback.textContent = text;
 }
+function blockedMotion() {
+  if (reduceMotion() || !ui.composer.animate) return;
+  ui.composer.animate([{transform:"translateX(0)"},{transform:"translateX(-4px)"},{transform:"translateX(4px)"},{transform:"translateX(-2px)"},{transform:"translateX(0)"}],{duration:280,easing:"ease-out"});
+}
+function temporaryFeedback(text) {
+  feedback(text);
+  feedbackTimer = setTimeout(() => feedback(), 2400);
+}
+function updatePrivacy(text) {
+  const previous = sensitiveDraft.length > 0;
+  sensitiveDraft = findSensitive(text);
+  const detected = sensitiveDraft.length > 0;
+  const panel = $("draft-privacy");
+  const kinds = [...new Set(sensitiveDraft.map(item => item.type))];
+  $("draft-privacy-title").textContent = "Dados pessoais detetados";
+  $("draft-privacy-types").textContent = detected ? kinds.join(" · ") + " — oculta antes de enviar." : "";
+  panel.hidden = !detected;
+  ui.composer.classList.toggle("has-sensitive", detected);
+  ui.draft.setAttribute("aria-invalid", String(detected));
+  if (detected) ui.draft.setAttribute("aria-describedby", "draft-privacy-title draft-privacy-types");
+  else ui.draft.removeAttribute("aria-describedby");
+  $("privacy-hint").textContent = detected ? "O envio está bloqueado neste browser." : "Filtro de dados pessoais no servidor";
+  if (detected && !previous) {
+    if (!reduceMotion() && panel.animate) panel.animate([{opacity:0,transform:"translateY(5px)",clipPath:"inset(40% 0 round 7px)"},{opacity:1,transform:"none",clipPath:"inset(0 round 7px)"}],{duration:280,easing:"cubic-bezier(.22,1,.36,1)"});
+    playSound("blocked");
+  }
+  return detected;
+}
 function updateSend() {
-  const bytes = new TextEncoder().encode(ui.draft.value.trim()).length;
-  ui.send.disabled = !token || sending || !bytes || bytes > 4096;
+  const text = normalizeMessage(ui.draft.value);
+  const bytes = new TextEncoder().encode(text).length;
+  const detected = updatePrivacy(text);
+  ui.send.disabled = !token || sending || !bytes || bytes > 4096 || detected;
+  ui.send.title = detected ? "Oculta os dados pessoais antes de enviar" : "Enviar mensagem";
   $("draft-count").textContent = bytes + " / 4096 B";
   $("draft-count").classList.toggle("over-limit", bytes > 4096);
   $("draft-count").hidden = bytes < 3600;
@@ -103,6 +178,7 @@ async function copyMessage(text, button) {
       try { copied = document.execCommand("copy"); } finally { field.remove(); }
       if (!copied) throw new Error("copy unavailable");
     }
+    if (!button) { temporaryFeedback("Mensagem copiada."); return; }
     button.replaceChildren(icon("check"));
     button.title = "Copiado";
     button.setAttribute("aria-label", "Mensagem copiada");
@@ -136,6 +212,8 @@ function addMessage(text, own = false, quote = null) {
   const follow = own || scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 110;
   const author = own ? "Tu" : "Chat";
   const article = element("article", own ? "message own" : "message");
+  article.tabIndex = 0;
+  article.setAttribute("aria-label", author + " — mensagem");
   const avatar = element("span", own ? "avatar self" : "avatar", own ? "EU" : "CG");
   const body = element("div", "message-body");
   const meta = element("div", "message-meta");
@@ -145,13 +223,25 @@ function addMessage(text, own = false, quote = null) {
   body.append(element("p", "message-text", text));
   const msg = { text, author, node: article, body, reactions: new Map() };
   const actions = element("div", "message-actions");
-  actions.append(action("reply", "Responder (pré-visualização local)", () => {
-    reply = { author, text };
-    ui["reply-author"].textContent = "A responder a " + author;
-    ui["reply-text"].textContent = text;
-    ui["reply-preview"].hidden = false;
-    ui.draft.focus();
-  }), action("smile", "Reação local", () => toggleEmoji(msg, actions.children[1])), action("copy", "Copiar mensagem", () => copyMessage(text, actions.lastElementChild)));
+  actions.append(action("reply", "Responder (pré-visualização local)", () => startReply(msg)),
+    action("smile", "Reação local", () => toggleEmoji(msg, actions.children[1])),
+    action("more", "Mais ações", () => {
+      const button = actions.lastElementChild, rect = button.getBoundingClientRect();
+      openMessageMenu(msg, rect.right - 190, rect.bottom + 5, button);
+    }));
+  actions.lastElementChild.setAttribute("aria-haspopup", "menu");
+  article.addEventListener("contextmenu", event => {
+    if (getSelection()?.toString()) return;
+    event.preventDefault();
+    openMessageMenu(msg, event.clientX, event.clientY, article);
+  });
+  article.addEventListener("keydown", event => {
+    if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+      event.preventDefault();
+      const rect = article.getBoundingClientRect();
+      openMessageMenu(msg, rect.right-200, rect.top+20, article);
+    }
+  });
   article.append(avatar, body, actions);
   ui.messages.append(article);
   messages.push(msg);
@@ -182,6 +272,7 @@ async function poll(current) {
     members(data.members);
     setLatency(Math.round(performance.now() - start));
     for (const text of data.messages) addMessage(text);
+    if (data.messages.length) playSound("received");
     pollTimer = setTimeout(() => poll(current), 500);
   } catch {
     if (current === generation) disconnected();
@@ -212,16 +303,25 @@ async function connect() {
   }
 }
 
+function startReply(msg) {
+  reply = { author: msg.author, text: msg.text };
+  ui["reply-author"].textContent = "A responder a " + msg.author;
+  ui["reply-text"].textContent = msg.text;
+  animatePanel(ui["reply-preview"], true, "fade");
+  ui.draft.focus();
+}
 function closeReply() {
   reply = null;
-  ui["reply-preview"].hidden = true;
+  animatePanel(ui["reply-preview"], false, "fade");
 }
 async function send(event) {
   event.preventDefault();
   if (!token || sending) return;
   const original = ui.draft.value;
-  const text = original.trim().replace(/[\r\n\t]+/g, " ");
+  const text = normalizeMessage(original);
   if (!text) return;
+  if (findSensitive(text).length) { updateSend(); blockedMotion(); return; }
+  if (new TextEncoder().encode(text).length > 4096) { feedback("A mensagem ultrapassa 4096 bytes."); return; }
   const session = token;
   const quote = reply;
   sending = true;
@@ -230,12 +330,17 @@ async function send(event) {
   try {
     await request("send", {token:session, text});
     addMessage(text, true, quote);
+    playSound("sent");
     if (ui.draft.value === original) ui.draft.value = "";
     if (reply === quote) closeReply();
     closeEmoji();
   } catch (error) {
     feedback(error.message || "Não foi possível enviar.");
-    if (error.status === 422) $("blocked-count").textContent = ++blockedCount;
+    if (error.status === 422) {
+      $("blocked-count").textContent = ++blockedCount;
+      blockedMotion();
+      playSound("blocked");
+    }
     if (error.status === 401 && session === token) disconnected();
   } finally {
     sending = false;
@@ -245,11 +350,11 @@ async function send(event) {
 
 function animatePanel(panel, visible, kind = "fade") {
   panelAnimations.get(panel)?.cancel();
-  if (reduceMotion() || !panel.animate) { panel.hidden = !visible; return; }
+  if (reduceMotion() || !panel.animate) { panel.hidden = !visible; panelAnimations.delete(panel); return; }
   if (!visible && panel.hidden) return;
   panel.hidden = false;
   const start = kind === "side" ? {opacity:0, transform:"translateX(18px)", clipPath:"inset(0 0 0 15%)"} :
-    kind === "popover" ? {opacity:0, transform:"translateY(4px) scale(.9)", clipPath:"inset(15% 10% round 14px)"} : {opacity:0, transform:"translateY(-3px)"};
+    kind === "popover" ? {opacity:0, transform:"translateY(4px) scale(.9)", clipPath:"inset(25% 15% round 18px)"} : {opacity:0, transform:"translateY(-3px)"};
   const end = {opacity:1, transform:"none", clipPath:"inset(0 round 0px)"};
   const anim = panel.animate(visible ? [start,end] : [end,start], {
     duration: visible ? 300 : 180, easing:"cubic-bezier(.22,1,.36,1)", fill:"none"
@@ -268,6 +373,7 @@ function positionEmoji() {
   panel.style.setProperty("--picker-origin", above ? "bottom left" : "top left");
 }
 function closeEmoji() {
+  ui["emoji-picker"].inert = true;
   animatePanel(ui["emoji-picker"], false, "popover");
   ui["emoji-toggle"].setAttribute("aria-expanded", "false");
   reactionTarget = null;
@@ -277,6 +383,7 @@ function toggleEmoji(target = null, anchor = ui["emoji-toggle"]) {
   if (pickerAnchor && target === reactionTarget) { closeEmoji(); return; }
   reactionTarget = target;
   pickerAnchor = anchor;
+  ui["emoji-picker"].inert = false;
   animatePanel(ui["emoji-picker"], true, "popover");
   positionEmoji();
   ui["emoji-toggle"].setAttribute("aria-expanded", String(!target));
@@ -311,6 +418,47 @@ for (const emoji of emojis) {
   });
   ui["emoji-picker"].append(button);
 }
+// O menu contextual é independente da mensagem: não altera o protocolo de chat.
+const contextMenu = $("message-menu");
+function closeMessageMenu(restore = false) {
+  if (!menuTarget) return;
+  const invoker = menuInvoker;
+  menuTarget = null;
+  menuInvoker = null;
+  contextMenu.inert = true;
+  if (restore && invoker?.isConnected) invoker.focus();
+  animatePanel(contextMenu, false, "popover");
+}
+function openMessageMenu(msg, x, y, invoker) {
+  closeEmoji();
+  menuTarget = msg;
+  menuInvoker = invoker;
+  contextMenu.inert = false;
+  animatePanel(contextMenu, true, "popover");
+  const w = contextMenu.offsetWidth, h = contextMenu.offsetHeight;
+  contextMenu.style.left = Math.max(8, Math.min(x, innerWidth-w-8)) + "px";
+  contextMenu.style.top = Math.max(8, Math.min(y, innerHeight-h-8)) + "px";
+  contextMenu.querySelector("button").focus({preventScroll:true});
+}
+contextMenu.addEventListener("click", event => {
+  const button = event.target.closest("[data-message-action]");
+  if (!button || !menuTarget) return;
+  const msg = menuTarget;
+  closeMessageMenu(true);
+  if (button.dataset.messageAction === "reply") startReply(msg);
+  if (button.dataset.messageAction === "react") toggleEmoji(msg, msg.node.querySelector(".message-actions").children[1]);
+  if (button.dataset.messageAction === "copy") copyMessage(msg.text, null);
+});
+contextMenu.addEventListener("keydown", event => {
+  const buttons = [...contextMenu.querySelectorAll("button")];
+  const index = buttons.indexOf(document.activeElement);
+  if (["ArrowDown","ArrowUp","Home","End"].includes(event.key)) {
+    event.preventDefault();
+    const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length-1 : (index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length)%buttons.length;
+    buttons[next].focus({preventScroll:true});
+  }
+  if (event.key === "Tab") closeMessageMenu(true);
+});
 function panelOpen(button) { return button.getAttribute("aria-expanded") === "true"; }
 function showPanel(panel, button, visible) {
   button.setAttribute("aria-expanded", String(visible));
@@ -324,6 +472,7 @@ function syncNavigation() {
   ui.channel.classList.toggle("active", !settings);
 }
 function showSettings(show) {
+  closeMessageMenu();
   closeEmoji();
   ui["chat-view"].hidden = show;
   ui["settings-view"].hidden = !show;
@@ -348,6 +497,49 @@ function preference(key, fallback) {
 function savePreference(key, value) {
   try { localStorage.setItem(key, value); } catch { /* browser storage unavailable */ }
 }
+function setDensity(value) {
+  const chosen = value === "compact" ? "compact" : "comfortable";
+  document.documentElement.dataset.density = chosen;
+  document.querySelectorAll("[data-density]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.density === chosen)));
+  savePreference("gdpr-chat-density", chosen);
+}
+function setAccent(value) {
+  const chosen = ["neutral","blue","sage","amber"].includes(value) ? value : "neutral";
+  document.documentElement.dataset.accent = chosen;
+  document.querySelectorAll("[data-accent]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.accent === chosen)));
+  savePreference("gdpr-chat-accent", chosen);
+}
+function ensureAudio() {
+  if (!soundEnabled) return;
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    audioContext ||= new Audio();
+    if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
+  } catch { /* Audio not available. */ }
+}
+function playSound(kind) {
+  if (!soundEnabled || !audioContext || audioContext.state !== "running") return;
+  try {
+    const ctx = audioContext, start = ctx.currentTime;
+    const tones = kind === "blocked" ? [280,220] : kind === "received" ? [440,540] : [480,660];
+    tones.forEach((frequency,i) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain(), t = start + i*.065;
+      osc.type = "sine"; osc.frequency.value = frequency;
+      gain.gain.setValueAtTime(.0001,t);
+      gain.gain.exponentialRampToValueAtTime(.025,t+.012);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+.09);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t+.1);
+    });
+  } catch { /* No effect on chat if audio fails. */ }
+}
+function setSound(value) {
+  soundEnabled = value;
+  $("sound-toggle").checked = value;
+  savePreference("gdpr-chat-sound", String(value));
+  if (value) ensureAudio();
+}
 function theme(value) {
   const chosen = value === "light" ? "light" : "dark";
   document.documentElement.dataset.theme = chosen;
@@ -370,10 +562,19 @@ function font(value) {
 
 ui.composer.addEventListener("submit", send);
 ui.draft.addEventListener("input", updateSend);
+$("redact-draft").addEventListener("click", () => {
+  const clean = redactSensitive(normalizeMessage(ui.draft.value));
+  ui.draft.value = clean;
+  ui.draft.focus();
+  ui.draft.setSelectionRange(clean.length, clean.length);
+  updateSend();
+  playSound("sent");
+});
 ui.draft.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
     event.preventDefault();
-    if (!ui.send.disabled) ui.composer.requestSubmit();
+    if (sensitiveDraft.length) { blockedMotion(); playSound("blocked"); }
+    else if (!ui.send.disabled) ui.composer.requestSubmit();
   }
 });
 ui.reconnect.addEventListener("click", connect);
@@ -428,10 +629,19 @@ function setMotion(value) {
 }
 $("reduce-motion").addEventListener("change", () => setMotion($("reduce-motion").checked));
 setMotion(preference("gdpr-chat-reduce-motion", "false") === "true");
-ui["scroll-area"].addEventListener("scroll", () => { updateJump(); if (pickerAnchor && reactionTarget) closeEmoji(); }, {passive:true});
+document.querySelectorAll("[data-density]").forEach(button => button.addEventListener("click", () => setDensity(button.dataset.density)));
+document.querySelectorAll("[data-accent]").forEach(button => button.addEventListener("click", () => setAccent(button.dataset.accent)));
+$("sound-toggle").addEventListener("change", () => { setSound($("sound-toggle").checked); });
+setDensity(preference("gdpr-chat-density", "comfortable"));
+setAccent(preference("gdpr-chat-accent", "neutral"));
+setSound(preference("gdpr-chat-sound", "false") === "true");
+document.addEventListener("pointerdown", ensureAudio);
+document.addEventListener("keydown", ensureAudio);
+ui["scroll-area"].addEventListener("scroll", () => { updateJump(); if (pickerAnchor && reactionTarget) closeEmoji(); closeMessageMenu(); }, {passive:true});
 $("jump-bottom").addEventListener("click", () => ui["scroll-area"].scrollTo({top:ui["scroll-area"].scrollHeight,behavior:reduceMotion()?"auto":"smooth"}));
-window.addEventListener("resize", () => { positionEmoji(); updateJump(); if(innerWidth>760) closeNav(); });
+window.addEventListener("resize", () => { positionEmoji(); updateJump(); closeMessageMenu(); if(innerWidth>760) closeNav(); });
 document.addEventListener("pointerdown", (event) => {
+  if (menuTarget && !contextMenu.contains(event.target) && !menuInvoker?.contains(event.target)) closeMessageMenu();
   if (pickerAnchor && !ui["emoji-picker"].contains(event.target) && !pickerAnchor.contains(event.target)) closeEmoji();
 });
 
@@ -446,6 +656,8 @@ function morphDialog(dialog, source) {
   ], {duration:360, easing:"cubic-bezier(.22,1,.36,1)"});
 }
 function openShare() {
+  closeMessageMenu();
+  closeEmoji();
   closeNav();
   const dialog = $("share-dialog");
   $("share-address").value = location.origin;
@@ -490,7 +702,8 @@ document.addEventListener("keydown", event => {
     ui.search.focus();
   }
   if (event.key === "Escape" && !$("share-dialog").open) {
-    if (pickerAnchor) closeEmoji();
+    if (menuTarget) closeMessageMenu(true);
+    else if (pickerAnchor) closeEmoji();
     else if (panelOpen(ui["search-toggle"])) ui["search-close"].click();
     else if (panelOpen(ui["privacy-toggle"])) showPanel(ui.privacy, ui["privacy-toggle"], false);
     else closeNav();
