@@ -139,7 +139,7 @@ function updateSend() {
   ui.send.classList.toggle("sending", sending);
   ui.send.setAttribute("aria-busy", String(sending));
   ui.draft.style.height = "auto";
-  ui.draft.style.height = Math.min(160, Math.max(48, ui.draft.scrollHeight)) + "px";
+  ui.draft.style.height = Math.min(160, Math.max(42, ui.draft.scrollHeight)) + "px";
 }
 
 function icon(name) {
