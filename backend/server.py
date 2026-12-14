@@ -1,7 +1,5 @@
 ﻿import socket
 import threading
-import re
-import time
 from detection import detect_email, detect_ip, detect_phone
 
 
