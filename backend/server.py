@@ -1,6 +1,6 @@
 ﻿import socket
 import threading
-from detection import detect_email, detect_ip, detect_phone
+from detection import detect_email, detect_ip, detect_phone, detect_nif
 
 
 HOST = "0.0.0.0"
@@ -16,7 +16,8 @@ def enviar_mensagem(cliente, mensagem):
         motivo = "um número de telefone"
     elif detect_ip(mensagem):
         motivo = "um endereço IP"
-
+    elif detect_nif(mensagem):
+        motivo = "um NIF"
 
     if motivo:
         print(f"Mensagem bloqueada: contém {motivo}.", flush=True)

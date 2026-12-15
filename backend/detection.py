@@ -15,6 +15,15 @@ def detect_email(text):
         return False
     #nao foi encontrado tentativa de email na mensagem por isso da return de 0 que é false
 
+def detect_nif(text):
+
+    result = re.search(r"\b[1235689]\d{8}\b", text)
+
+    if result != None:
+        return True
+    else:
+        return False
+
 
 
 def detect_phone(text):
