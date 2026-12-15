@@ -11,7 +11,7 @@ No CMD, a partir da raiz do projeto:
 ```cmd
 py backend\server.py
 ```
-(Já nao tem ponte para frontend)
+## (Já nao tem ponte para frontend)
 Abre http://localhost:8080 no browser. Noutro computador da mesma rede, utiliza http://IP-DO-SERVIDOR:8080 (consulta o IPv4 com ipconfig).
 
 ## Cliente CMD
