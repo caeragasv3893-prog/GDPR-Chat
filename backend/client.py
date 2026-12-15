@@ -12,7 +12,8 @@ print("Ligado ao servidor!")
 
 def receber():
     for mensagem in cliente.makefile("r", encoding="utf-8"):
-        print("Chat >", mensagem.strip())
+        print("\rChat >", mensagem.strip())
+        print("Tu   > ", end="", flush=True)
 
 
 thread = threading.Thread(target=receber, daemon=True)
@@ -20,7 +21,7 @@ thread.start()
 
 while True:
     mensagem = input("Tu > ")
-
+    print()
     cliente.sendall((mensagem + "\n").encode("utf-8"))
 
     if mensagem == "exit":
